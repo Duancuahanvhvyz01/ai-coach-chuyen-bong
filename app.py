@@ -179,13 +179,34 @@ def analyze_ready_posture(points, width, height):
     torso_lean = round(
         float(np.degrees(np.arctan2(dx, dy))), 1
     )
+    # Ước lượng vị trí hông tương đối trên chiều cao cơ thể
+    shoulder_y = (
+        left_shoulder.y + right_shoulder.y
+    ) / 2
 
+    hip_y = (
+        left_hip.y + right_hip.y
+    ) / 2
+
+    ankle_y = (
+        left_ankle.y + right_ankle.y
+    ) / 2
+
+    body_height = ankle_y - shoulder_y
+
+    if body_height > 0.01:
+        hip_position_ratio = round(
+            (hip_y - shoulder_y) / body_height, 3
+        )
+    else:
+        hip_position_ratio = None
     return {
         "trang_thai": "Đủ dữ liệu đo",
         "do_rong_chan_so_voi_vai": stance_ratio,
         "goc_goi_trai": left_knee_angle,
         "goc_goi_phai": right_knee_angle,
-        "do_nghieng_than_trong_hinh": torso_lean
+        "do_nghieng_than_trong_hinh": torso_lean,
+        "vi_tri_hong_tuong_doi": hip_position_ratio
     }
 def analyze_arm_posture(points, width, height):
     left_shoulder = points[11]
@@ -1119,7 +1140,12 @@ if video:
                             "Độ nghiêng thân",
                             f"{torso}°" if torso is not None else "Chưa đo"
                         )
+                    hip_position = ready.get("vi_tri_hong_tuong_doi")
 
+                    st.metric(
+                        "Vị trí hông tương đối",
+                        hip_position if hip_position is not None else "Chưa đo"
+                    )
                 else:
                     st.warning("Chưa đủ dữ liệu để phân tích tư thế chuẩn bị.")
                 # Phân tích sự thay đổi tư thế
