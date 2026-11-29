@@ -1454,116 +1454,66 @@ if video:
                     torso = ready.get("do_nghieng_than_trong_hinh")
                     knee_diff = ready.get("chenh_lech_goc_goi")
 
-                    if left_knee is not None and right_knee is not None:
-                        comments.append(
-                            f"Hai góc gối lần lượt là {left_knee}° và "
-                            f"{right_knee}°. Góc càng gần 180° thì chân "
-                            f"càng duỗi thẳng trong hình ảnh 2D."
+                    confidence = item.get("ti_le_nhan_dien", 0)
+
+                    if confidence >= 70:
+                        st.success(
+                            f"Độ tin cậy dữ liệu: {confidence}%. "
+                            "Có thể tiến hành phân tích các thông số."
                         )
 
-                    if knee_diff is not None:
-                        comments.append(
-                            f"Độ chênh lệch hai gối là {knee_diff}°, "
-                            f"cho biết mức độ khác biệt giữa hai bên."
+                    elif confidence >= 40:
+                        st.warning(
+                            f"Độ tin cậy dữ liệu: {confidence}%. "
+                            "Dữ liệu còn hạn chế, nhận xét chỉ mang tính tham khảo."
                         )
 
-                    if stance is not None:
-                        comments.append(
-                            f"Khoảng cách hai chân bằng {stance} lần "
-                            f"chiều rộng vai theo hình ảnh."
+                    else:
+                        st.error(
+                            f"Độ tin cậy dữ liệu: {confidence}%. "
+                            "Chưa đủ cơ sở để đưa ra nhận xét tư thế."
                         )
 
-                    if torso is not None:
-                        comments.append(
-                            f"Độ nghiêng thân đo được là {torso}° "
-                            f"trong hình ảnh."
-                        )
+                    if confidence >= 40:
 
-                    for comment in comments:
-                        st.write("• " + comment)
+                        if left_knee is not None and right_knee is not None:
+                            comments.append(
+                                f"Hai góc gối lần lượt là {left_knee}° "
+                                f"và {right_knee}°. Góc gần 180° "
+                                "thể hiện chân tương đối duỗi thẳng."
+                            )
 
-                    st.caption(
-                        "Nhận xét dựa trên số đo khung xương 2D, "
-                        "mang tính tham khảo; chưa thay thế đánh giá "
-                        "kỹ thuật trực tiếp của giáo viên."
-                    )                    
-                else:
-                    st.warning("Chưa đủ dữ liệu để phân tích tư thế chuẩn bị.")
-                # Phân tích sự thay đổi tư thế
-                st.markdown("### 📈 Sự thay đổi tư thế")
+                        if knee_diff is not None:
+                            comments.append(
+                                f"Độ chênh lệch góc hai gối là {knee_diff}°."
+                            )
 
-                movement = item.get("movement_change", {})
+                        if stance is not None:
+                            comments.append(
+                                f"Tỉ lệ rộng chân so với vai là {stance}."
+                            )
 
-                if movement.get("trang_thai") == "Đã phân tích":
-                    col1, col2, col3, col4 = st.columns(4)
+                        if torso is not None:
+                            comments.append(
+                                f"Độ nghiêng thân đo được là {torso}°."
+                            )
 
-                    with col1:
-                        st.metric(
-                            "Thay đổi góc gối",
-                            f"{movement['thay_doi_goc_goi']}°",
-                            delta=f"{movement['thay_doi_goc_goi']}°"
-                        )
+                        if comments:
+                            for comment in comments:
+                                st.write("• " + comment)
+                        else:
+                            st.info("Chưa có thông số phù hợp để phân tích.")
 
-                    with col2:
-                        torso_change = movement.get(
-                            "thay_doi_do_nghieng_than"
-                        )
-
-                        st.metric(
-                            "Thay đổi độ nghiêng thân",
-                            f"{torso_change}°",
-                            delta=f"{torso_change}°"
-                        )
-
-                    with col3:
-                        stance_change = movement.get(
-                            "thay_doi_do_rong_chan"
-                        )
-
-                        st.metric(
-                            "Thay đổi độ rộng chân",
-                            stance_change if stance_change is not None else "Chưa đo",
-                            delta=stance_change if stance_change is not None else None
-                        )
-                    with col4:
-                        hip_change = movement.get(
-                            "thay_doi_vi_tri_hong"
-                        )
-
-                        st.metric(
-                            "Thay đổi vị trí hông",
-                            f"{hip_change:+.3f}" if hip_change is not None else "Chưa đo",
-                            delta=hip_change if hip_change is not None else None
-                        )
-                else:
-                    st.info("Chưa đủ dữ liệu để so sánh tư thế giữa các khung hình.") 
-                # Phân tích chuyển động hai cổ tay
-                st.markdown("### 🙌 Sự thay đổi chuyển động hai cổ tay")
-
-                arm_move = item.get("arm_movement", {})
-
-                if arm_move.get("trang_thai") == "Đã phân tích":
-                    col1, col2 = st.columns(2)
-
-                    with col1:
-                        left_change = arm_move.get("thay_doi_co_tay_trai")
-                        st.metric(
-                            "Thay đổi cổ tay trái",
-                            f"{left_change:+.4f}",
-                            delta=left_change
-                        )
-
-                    with col2:
-                        right_change = arm_move.get("thay_doi_co_tay_phai")
-                        st.metric(
-                            "Thay đổi cổ tay phải",
-                            f"{right_change:+.4f}",
-                            delta=right_change
+                    else:
+                        st.info(
+                            "Hãy thử video có góc quay rõ hơn "
+                            "để cải thiện khả năng nhận diện."
                         )
 
                     st.caption(
-                        "Giá trị dương: cổ tay di chuyển lên trong hình ảnh. "
-                        "Giá trị âm: cổ tay di chuyển xuống trong hình ảnh."
+                        "Ngưỡng 70% và 40% là mức lọc dữ liệu thử nghiệm, "
+                        "không phải tiêu chuẩn chấm điểm kỹ thuật. "
+                        "Các nhận xét dựa trên khung xương 2D."
                     )
                 else:
                     st.info("Chưa đủ dữ liệu để phân tích chuyển động cổ tay.")
