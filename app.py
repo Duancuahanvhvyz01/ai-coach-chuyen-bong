@@ -1140,12 +1140,14 @@ if video:
                             "Độ nghiêng thân",
                             f"{torso}°" if torso is not None else "Chưa đo"
                         )
-                    hip_position = ready.get("vi_tri_hong_tuong_doi")
+                    col5 = st.columns(1)[0]
 
-                    st.metric(
-                        "Vị trí hông tương đối",
-                        hip_position if hip_position is not None else "Chưa đo"
-                    )
+                    with col5:
+                        hip_position = ready.get("vi_tri_hong_tuong_doi")
+                        st.metric(
+                            "Vị trí hông tương đối",
+                            f"{hip_position:.3f}" if hip_position is not None else "Chưa đo"
+                        )
                 else:
                     st.warning("Chưa đủ dữ liệu để phân tích tư thế chuẩn bị.")
                 # Phân tích sự thay đổi tư thế
