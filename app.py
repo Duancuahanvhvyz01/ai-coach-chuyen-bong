@@ -555,7 +555,8 @@ def analyze(path, mode):
                             tracks[track_id] = {
                                 "center": person["center"],
                                 "bbox": person["bbox"],
-                                "missing": 0
+                                "missing": 0,
+                                "previous_arm": None
                             }
                     # Lưu lại các ID đã xuất hiện
                     seen_ids.update(assigned.values())
@@ -593,7 +594,37 @@ def analyze(path, mode):
                         arm_posture = analyze_arm_posture(
                             person["points"], width, height
                         )
+                        # Theo dõi chuyển động hai cổ tay
+                        track = tracks[track_id]
 
+                        arm_movement = {
+                            "trang_thai": "Chưa đủ dữ liệu"
+                        }
+
+                        if (
+                            arm_posture["trang_thai"] == "Đủ dữ liệu đo"
+                        ):
+                            current_arm = {
+                                "left_y": arm_posture["vi_tri_co_tay"]["co_tay_trai_y"],
+                                "right_y": arm_posture["vi_tri_co_tay"]["co_tay_phai_y"],
+                                "timestamp": round(frame_no / fps, 3)
+                            }
+
+                            if track["previous_arm"] is not None:
+                                previous = track["previous_arm"]
+
+                                arm_movement = {
+                                    "trang_thai": "Đã phân tích",
+                                    "thay_doi_co_tay_trai": round(
+                                        previous["left_y"] - current_arm["left_y"], 4
+                                    ),
+                                    "thay_doi_co_tay_phai": round(
+                                        previous["right_y"] - current_arm["right_y"], 4
+                                    ),
+                                    "thoi_gian": current_arm["timestamp"]
+                                }
+
+                            track["previous_arm"] = current_arm
                         if mode == "Chuyền bóng thấp tay":
                             arm_posture["ky_thuat"] = "Chuyền bóng thấp tay"
                             arm_posture["nhan_xet"] = (
@@ -682,6 +713,7 @@ def analyze(path, mode):
                             ),
                             "ready_posture": ready_posture,
                             "movement_change": movement_change,
+                            "arm_movement": arm_movement,
                             "arm_posture": arm_posture,
                             "landmarks": landmarks,
                             "world_landmarks": world_landmarks
