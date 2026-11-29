@@ -1442,7 +1442,51 @@ if video:
                             "nhan_xet",
                             "Đã đo được các thông số tư thế."
                         )
-                    )          
+                    ) 
+                    # Phân tích và đánh giá tư thế chuẩn bị
+                    st.markdown("### 🤖 Phân tích và đánh giá")
+
+                    comments = []
+
+                    left_knee = ready.get("goc_goi_trai")
+                    right_knee = ready.get("goc_goi_phai")
+                    stance = ready.get("do_rong_chan_so_voi_vai")
+                    torso = ready.get("do_nghieng_than_trong_hinh")
+                    knee_diff = ready.get("chenh_lech_goc_goi")
+
+                    if left_knee is not None and right_knee is not None:
+                        comments.append(
+                            f"Hai góc gối lần lượt là {left_knee}° và "
+                            f"{right_knee}°. Góc càng gần 180° thì chân "
+                            f"càng duỗi thẳng trong hình ảnh 2D."
+                        )
+
+                    if knee_diff is not None:
+                        comments.append(
+                            f"Độ chênh lệch hai gối là {knee_diff}°, "
+                            f"cho biết mức độ khác biệt giữa hai bên."
+                        )
+
+                    if stance is not None:
+                        comments.append(
+                            f"Khoảng cách hai chân bằng {stance} lần "
+                            f"chiều rộng vai theo hình ảnh."
+                        )
+
+                    if torso is not None:
+                        comments.append(
+                            f"Độ nghiêng thân đo được là {torso}° "
+                            f"trong hình ảnh."
+                        )
+
+                    for comment in comments:
+                        st.write("• " + comment)
+
+                    st.caption(
+                        "Nhận xét dựa trên số đo khung xương 2D, "
+                        "mang tính tham khảo; chưa thay thế đánh giá "
+                        "kỹ thuật trực tiếp của giáo viên."
+                    )                    
                 else:
                     st.warning("Chưa đủ dữ liệu để phân tích tư thế chuẩn bị.")
                 # Phân tích sự thay đổi tư thế
