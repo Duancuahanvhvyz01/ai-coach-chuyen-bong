@@ -1084,7 +1084,83 @@ if video:
 
                 else:
                     st.warning("Chưa đủ dữ liệu để phân tích cánh tay.")
+                # Đánh giá tư thế chuẩn bị
+                st.markdown("### 🧍 Tư thế chuẩn bị")
 
+                ready = item.get("ready_posture", {})
+
+                if ready.get("trang_thai") == "Đủ dữ liệu đo":
+                    col1, col2, col3, col4 = st.columns(4)
+
+                    with col1:
+                        left_knee = ready.get("goc_goi_trai")
+                        st.metric(
+                            "Góc gối trái",
+                            f"{left_knee}°" if left_knee is not None else "Chưa đo"
+                        )
+
+                    with col2:
+                        right_knee = ready.get("goc_goi_phai")
+                        st.metric(
+                            "Góc gối phải",
+                            f"{right_knee}°" if right_knee is not None else "Chưa đo"
+                        )
+
+                    with col3:
+                        stance = ready.get("do_rong_chan_so_voi_vai")
+                        st.metric(
+                            "Tỉ lệ rộng chân/vai",
+                            stance if stance is not None else "Chưa đo"
+                        )
+
+                    with col4:
+                        torso = ready.get("do_nghieng_than_trong_hinh")
+                        st.metric(
+                            "Độ nghiêng thân",
+                            f"{torso}°" if torso is not None else "Chưa đo"
+                        )
+
+                else:
+                    st.warning("Chưa đủ dữ liệu để phân tích tư thế chuẩn bị.")
+                # Phân tích sự thay đổi tư thế
+                st.markdown("### 📈 Sự thay đổi tư thế")
+
+                movement = item.get("movement_change", {})
+
+                if movement.get("trang_thai") == "Đã phân tích":
+                    col1, col2, col3 = st.columns(3)
+
+                    with col1:
+                        st.metric(
+                            "Thay đổi góc gối",
+                            f"{movement['thay_doi_goc_goi']}°",
+                            delta=f"{movement['thay_doi_goc_goi']}°"
+                        )
+
+                    with col2:
+                        torso_change = movement.get(
+                            "thay_doi_do_nghieng_than"
+                        )
+
+                        st.metric(
+                            "Thay đổi độ nghiêng thân",
+                            f"{torso_change}°",
+                            delta=f"{torso_change}°"
+                        )
+
+                    with col3:
+                        stance_change = movement.get(
+                            "thay_doi_do_rong_chan"
+                        )
+
+                        st.metric(
+                            "Thay đổi độ rộng chân",
+                            stance_change if stance_change is not None else "Chưa đo",
+                            delta=stance_change if stance_change is not None else None
+                        )
+
+                else:
+                    st.info("Chưa đủ dữ liệu để so sánh tư thế giữa các khung hình.")                    
         else:
             st.warning("Chưa có dữ liệu phân tích.")
         if result["detected"] == 0:
