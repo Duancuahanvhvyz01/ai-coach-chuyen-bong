@@ -1130,6 +1130,60 @@ if video:
                         )
 
                     item["ready_posture"] = ready_summary
+                # Tổng hợp dữ liệu cánh tay
+                valid_arm = [
+                    x["arm_posture"]
+                    for x in player_items
+                    if x.get("arm_posture", {}).get("trang_thai")
+                    == "Đủ dữ liệu đo"
+                ]
+
+                if valid_arm:
+                    arm_summary = dict(valid_arm[-1])
+
+                    for key in [
+                        "khoang_cach_hai_co_tay",
+                        "ti_le_khoang_cach_co_tay_va_vai"
+                    ]:
+                        values = [
+                            x.get(key)
+                            for x in valid_arm
+                            if isinstance(x.get(key), (int, float))
+                        ]
+
+                        arm_summary[key] = (
+                            round(statistics.median(values), 2)
+                            if values else None
+                        )
+
+                    for key in [
+                        "co_tay_trai_cao_hon_vai",
+                        "co_tay_phai_cao_hon_vai",
+                        "hai_co_tay_cao_hon_mui"
+                    ]:
+                        values = [
+                            x[key]
+                            for x in valid_arm
+                            if isinstance(x.get(key), bool)
+                        ]
+
+                        arm_summary[key] = (
+                            sum(values) > len(values) / 2
+                            if values else None
+                        )
+
+                    arm_summary["trang_thai"] = "Đủ dữ liệu đo"
+                    item["arm_posture"] = arm_summary
+
+                else:
+                    item["arm_posture"] = {
+                        "trang_thai": "Chưa đủ dữ liệu"
+                    }
+                item["so_khung_hinh_canh_tay_hop_le"] = len(valid_arm)
+
+                item["ti_le_nhan_dien_canh_tay"] = round(
+                    len(valid_arm) / len(player_items) * 100, 1
+                ) if player_items else 0                    
                 # Thống kê số khung hình
                 item["so_khung_hinh_hop_le"] = len(valid_ready)
                 item["tong_so_khung_hinh"] = len(player_items)
@@ -1159,7 +1213,10 @@ if video:
                         f"{item.get('ti_le_nhan_dien', 0)}%"
                     )
                 arm = item.get("arm_posture", {})
-
+                st.metric(
+                    "Tỉ lệ nhận diện cánh tay",
+                    f"{item.get('ti_le_nhan_dien_canh_tay', 0)}%"
+                )
                 if arm.get("trang_thai") == "Đủ dữ liệu đo":
                     col1, col2, col3 = st.columns(3)
 
