@@ -187,6 +187,49 @@ def analyze_ready_posture(points, width, height):
         "goc_goi_phai": right_knee_angle,
         "do_nghieng_than_trong_hinh": torso_lean
     }
+def analyze_arm_posture(points, width, height):
+    left_shoulder = points[11]
+    right_shoulder = points[12]
+    left_elbow = points[13]
+    right_elbow = points[14]
+    left_wrist = points[15]
+    right_wrist = points[16]
+    nose = points[0]
+
+    required_points = [
+        left_shoulder, right_shoulder,
+        left_elbow, right_elbow,
+        left_wrist, right_wrist, nose
+    ]
+
+    if min(p.visibility for p in required_points) < 0.5:
+        return {"trang_thai": "Chưa đủ dữ liệu"}
+
+    def distance(a, b):
+        return round(
+            float(np.sqrt(
+                ((a.x - b.x) * width) ** 2
+                + ((a.y - b.y) * height) ** 2
+            )),
+            1
+        )
+
+    shoulder_width = distance(left_shoulder, right_shoulder)
+    wrist_distance = distance(left_wrist, right_wrist)
+
+    return {
+        "trang_thai": "Đủ dữ liệu đo",
+        "khoang_cach_hai_co_tay": wrist_distance,
+        "ti_le_khoang_cach_co_tay_va_vai": (
+            round(wrist_distance / shoulder_width, 2)
+            if shoulder_width > 0 else None
+        ),
+        "co_tay_trai_cao_hon_vai": left_wrist.y < left_shoulder.y,
+        "co_tay_phai_cao_hon_vai": right_wrist.y < right_shoulder.y,
+        "hai_co_tay_cao_hon_mui": (
+            left_wrist.y < nose.y and right_wrist.y < nose.y
+        )
+    }
 def analyze(path, mode):
     get_model()
 
@@ -507,7 +550,9 @@ def analyze(path, mode):
                         ready_posture = analyze_ready_posture(
                             person["points"], width, height
                         )
-
+                        arm_posture = analyze_arm_posture(
+                            person["points"], width, height
+                        )
                         # Phân tích sự thay đổi tư thế theo thời gian
                         track = tracks[track_id]
 
@@ -564,11 +609,12 @@ def analyze(path, mode):
                                 person["points"], width, height
                             ),
                             "ready_posture": ready_posture,
-                            "movement_change": movement_change,                            
+                            "movement_change": movement_change,
+                            "arm_posture": arm_posture,
                             "landmarks": landmarks,
                             "world_landmarks": world_landmarks
-                        })                 
-                                        # Vẽ các điểm cơ thể và ID
+                        })
+                    # Vẽ các điểm cơ thể và ID
                     labels = []
 
                     for person_idx, person in enumerate(people):
