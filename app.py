@@ -100,15 +100,7 @@ def analyze_ready_posture(points, width, height):
         left_knee, right_knee,
         left_ankle, right_ankle
     ]
-    visibility_data = {
-        "vai_trai": round(left_shoulder.visibility, 2),
-        "vai_phai": round(right_shoulder.visibility, 2),
-        "khuyu_tay_trai": round(left_elbow.visibility, 2),
-        "khuyu_tay_phai": round(right_elbow.visibility, 2),
-        "co_tay_trai": round(left_wrist.visibility, 2),
-        "co_tay_phai": round(right_wrist.visibility, 2),
-        "mui": round(nose.visibility, 2)
-    }
+
     # Kiểm tra độ rõ của khung xương
     if min(p.visibility for p in required_points) < 0.5:
         return {
@@ -1171,11 +1163,18 @@ if video:
                         "co_tay_phai"
                     ]:
                         values = [
-                            x["visibility"][key]
+                            x["arm_posture"]["visibility"][key]
                             for x in player_items
                             if "visibility" in x.get("arm_posture", {})
                             and key in x["arm_posture"]["visibility"]
                         ]
+
+                        visibility_summary[key] = (
+                            round(statistics.mean(values), 3)
+                            if values else None
+                        )
+
+                    arm_summary["visibility_trung_binh"] = visibility_summary
                     for key in [
                         "khoang_cach_hai_co_tay",
                         "ti_le_khoang_cach_co_tay_va_vai"
