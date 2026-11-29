@@ -231,7 +231,15 @@ def analyze_arm_posture(points, width, height):
         left_elbow, right_elbow,
         left_wrist, right_wrist, nose
     ]
-
+    visibility_data = {
+        "vai_trai": round(left_shoulder.visibility, 2),
+        "vai_phai": round(right_shoulder.visibility, 2),
+        "khuyu_tay_trai": round(left_elbow.visibility, 2),
+        "khuyu_tay_phai": round(right_elbow.visibility, 2),
+        "co_tay_trai": round(left_wrist.visibility, 2),
+        "co_tay_phai": round(right_wrist.visibility, 2),
+        "mui": round(nose.visibility, 2)
+    }
     if min(p.visibility for p in required_points) < 0.3:
         return {
             "trang_thai": "Chưa đủ dữ liệu",
