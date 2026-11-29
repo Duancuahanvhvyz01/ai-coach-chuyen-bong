@@ -553,6 +553,114 @@ def analyze(path, mode):
                         arm_posture = analyze_arm_posture(
                             person["points"], width, height
                         )
+                        if mode == "Chuyền bóng thấp tay":
+                            arm_posture["ky_thuat"] = "Chuyền bóng thấp tay"
+                            arm_posture["nhan_xet"] = (
+                                "Đã ghi nhận khoảng cách hai cổ tay. "
+                                "Cần quan sát thêm cách ghép hai bàn tay."
+                            )
+
+                        elif mode == "Chuyền bóng cao tay":
+                            arm_posture["ky_thuat"] = "Chuyền bóng cao tay"
+                            arm_posture["nhan_xet"] = (
+                                "Đã ghi nhận vị trí hai cổ tay so với đầu. "
+                                "Cần quan sát thêm hình dạng bàn tay."
+                            )
+
+                        else:
+                            arm_posture["ky_thuat"] = "Cả hai kỹ thuật"
+                            arm_posture["nhan_xet"] = (
+                                "Đã ghi nhận dữ liệu cánh tay để phân tích "
+                                "cả hai kỹ thuật."
+                            )                        
+                        # Phân tích sự thay đổi tư thế theo thời gian
+                        track = tracks[track_id]
+
+                        movement_change = {
+                            "trang_thai": "Chưa đủ dữ liệu"
+                        }
+
+                        if (
+                            ready_posture["trang_thai"] == "Đủ dữ liệu đo"
+                            and ready_posture["goc_goi_trai"] is not None
+                            and ready_posture["goc_goi_phai"] is not None
+                        ):
+                            current_left_knee = ready_posture["goc_goi_trai"]
+                            current_right_knee = ready_posture["goc_goi_phai"]
+                            current_torso = ready_posture["do_nghieng_than_trong_hinh"]
+
+                            current_stance = ready_posture["do_rong_chan_so_voi_vai"]
+
+                            current_knee = round(
+                                (current_left_knee + current_right_knee) / 2, 1
+                            )
+                        arm_posture = analyze_arm_posture(
+                            person["points"], width, height
+                        )
+                        if mode == "Chuyền bóng thấp tay":
+                            arm_posture["ky_thuat"] = "Chuyền bóng thấp tay"
+                            arm_posture["nhan_xet"] = (
+                                "Đã ghi nhận khoảng cách hai cổ tay. "
+                                "Cần quan sát thêm cách ghép hai bàn tay."
+                            )
+
+                        elif mode == "Chuyền bóng cao tay":
+                            arm_posture["ky_thuat"] = "Chuyền bóng cao tay"
+                            arm_posture["nhan_xet"] = (
+                                "Đã ghi nhận vị trí hai cổ tay so với đầu. "
+                                "Cần quan sát thêm hình dạng bàn tay."
+                            )
+
+                        else:
+                            arm_posture["ky_thuat"] = "Cả hai kỹ thuật"
+                            arm_posture["nhan_xet"] = (
+                                "Đã ghi nhận dữ liệu cánh tay để phân tích "
+                                "cả hai kỹ thuật."
+                            )                        
+                        # Phân tích sự thay đổi tư thế theo thời gian
+                        track = tracks[track_id]
+
+                        movement_change = {
+                            "trang_thai": "Chưa đủ dữ liệu"
+                        }
+
+                        if (
+                            ready_posture["trang_thai"] == "Đủ dữ liệu đo"
+                            and ready_posture["goc_goi_trai"] is not None
+                            and ready_posture["goc_goi_phai"] is not None
+                        ):
+                            current_left_knee = ready_posture["goc_goi_trai"]
+                            current_right_knee = ready_posture["goc_goi_phai"]
+                            current_torso = ready_posture["do_nghieng_than_trong_hinh"]
+
+                            current_stance = ready_posture["do_rong_chan_so_voi_vai"]
+
+                            current_knee = round(
+                                (current_left_knee + current_right_knee) / 2, 1
+                            )
+                        arm_posture = analyze_arm_posture(
+                            person["points"], width, height
+                        )
+                        if mode == "Chuyền bóng thấp tay":
+                            arm_posture["ky_thuat"] = "Chuyền bóng thấp tay"
+                            arm_posture["nhan_xet"] = (
+                                "Đã ghi nhận khoảng cách hai cổ tay. "
+                                "Cần quan sát thêm cách ghép hai bàn tay."
+                            )
+
+                        elif mode == "Chuyền bóng cao tay":
+                            arm_posture["ky_thuat"] = "Chuyền bóng cao tay"
+                            arm_posture["nhan_xet"] = (
+                                "Đã ghi nhận vị trí hai cổ tay so với đầu. "
+                                "Cần quan sát thêm hình dạng bàn tay."
+                            )
+
+                        else:
+                            arm_posture["ky_thuat"] = "Cả hai kỹ thuật"
+                            arm_posture["nhan_xet"] = (
+                                "Đã ghi nhận dữ liệu cánh tay để phân tích "
+                                "cả hai kỹ thuật."
+                            )                        
                         # Phân tích sự thay đổi tư thế theo thời gian
                         track = tracks[track_id]
 
