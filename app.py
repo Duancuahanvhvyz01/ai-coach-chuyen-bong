@@ -614,7 +614,9 @@ def analyze(path, mode):
                             current_right_knee = ready_posture["goc_goi_phai"]
                             current_torso = ready_posture["do_nghieng_than_trong_hinh"]
                             current_stance = ready_posture["do_rong_chan_so_voi_vai"]
-
+                            current_hip = ready_posture.get(
+                                "vi_tri_hong_tuong_doi"
+                            )
                             current_knee = round(
                                 (current_left_knee + current_right_knee) / 2, 1
                             )
@@ -637,15 +639,23 @@ def analyze(path, mode):
                                         if current_stance is not None
                                         and previous["do_rong_chan"] is not None
                                         else None
+                                    ),
+                                    "thay_doi_vi_tri_hong": (
+                                        round(
+                                            current_hip - previous["vi_tri_hong"], 3
+                                        )
+                                        if current_hip is not None
+                                        and previous["vi_tri_hong"] is not None
+                                        else None
                                     )
                                 }
 
                             track["previous_posture"] = {
                                 "goc_goi": current_knee,
                                 "do_nghieng_than": current_torso,
-                                "do_rong_chan": current_stance
+                                "do_rong_chan": current_stance,
+                                "vi_tri_hong": current_hip
                             }
-
                         pose_data.append({
                             "frame": int(frame_no),
                             "timestamp": round(frame_no / fps, 3),
@@ -1156,7 +1166,7 @@ if video:
                 movement = item.get("movement_change", {})
 
                 if movement.get("trang_thai") == "Đã phân tích":
-                    col1, col2, col3 = st.columns(3)
+                    col1, col2, col3, col4 = st.columns(4)
 
                     with col1:
                         st.metric(
@@ -1186,7 +1196,16 @@ if video:
                             stance_change if stance_change is not None else "Chưa đo",
                             delta=stance_change if stance_change is not None else None
                         )
+                    with col4:
+                        hip_change = movement.get(
+                            "thay_doi_vi_tri_hong"
+                        )
 
+                        st.metric(
+                            "Thay đổi vị trí hông",
+                            f"{hip_change:+.3f}" if hip_change is not None else "Chưa đo",
+                            delta=hip_change if hip_change is not None else None
+                        )
                 else:
                     st.info("Chưa đủ dữ liệu để so sánh tư thế giữa các khung hình.")                    
         else:
