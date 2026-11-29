@@ -259,9 +259,14 @@ def analyze_arm_posture(points, width, height):
         ),
         "co_tay_trai_cao_hon_vai": left_wrist.y < left_shoulder.y,
         "co_tay_phai_cao_hon_vai": right_wrist.y < right_shoulder.y,
-        "hai_co_tay_cao_hon_mui": (
-            left_wrist.y < nose.y and right_wrist.y < nose.y
-        )
+"vi_tri_co_tay": {
+    "co_tay_trai_y": round(left_wrist.y, 3),
+    "co_tay_phai_y": round(right_wrist.y, 3),
+    "mui_y": round(nose.y, 3)
+},
+"hai_co_tay_cao_hon_mui": (
+    left_wrist.y < nose.y and right_wrist.y < nose.y
+)
     }
 def analyze(path, mode):
     get_model()
@@ -1201,11 +1206,15 @@ if video:
                             if isinstance(x.get(key), bool)
                         ]
 
-                        arm_summary[key] = (
-                            sum(values) > len(values) / 2
-                            if values else None
-                        )
-
+                        if key == "hai_co_tay_cao_hon_mui":
+                            arm_summary[key] = (
+                                any(values) if values else None
+                            )
+                        else:
+                            arm_summary[key] = (
+                                sum(values) > len(values) / 2
+                                if values else None
+                            )
                     arm_summary["trang_thai"] = "Đủ dữ liệu đo"
                     item["arm_posture"] = arm_summary
 
