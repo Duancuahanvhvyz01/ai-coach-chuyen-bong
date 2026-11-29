@@ -1128,11 +1128,49 @@ if video:
         # Khu vực đánh giá kỹ thuật
         st.header("📝 Đánh giá kỹ thuật")
 
-        st.info(
-            "Các chỉ số và tiêu chuẩn đánh giá sẽ được "
-            "bổ sung sau khi có dữ liệu từ giáo viên."
-        )
+        pose_data = result["pose_data"]
 
+        if pose_data:
+            latest_by_id = {}
+
+            for item in pose_data:
+                latest_by_id[item["id"]] = item
+
+            for track_id, item in latest_by_id.items():
+                st.subheader(f"Người chơi ID {track_id}")
+
+                arm = item.get("arm_posture", {})
+
+                if arm.get("trang_thai") == "Đủ dữ liệu đo":
+                    col1, col2, col3 = st.columns(3)
+
+                    with col1:
+                        st.metric(
+                            "Khoảng cách hai cổ tay",
+                            f"{arm['khoang_cach_hai_co_tay']} px"
+                        )
+
+                    with col2:
+                        ratio = arm["ti_le_khoang_cach_co_tay_va_vai"]
+                        st.metric(
+                            "Tỉ lệ cổ tay/vai",
+                            ratio if ratio is not None else "Chưa đo được"
+                        )
+
+                    with col3:
+                        st.metric(
+                            "Hai cổ tay cao hơn mũi",
+                            "Có" if arm["hai_co_tay_cao_hon_mui"] else "Không"
+                        )
+
+                    st.write("**Kỹ thuật:**", arm.get("ky_thuat", "Chưa xác định"))
+                    st.info(arm.get("nhan_xet", "Chưa có nhận xét"))
+
+                else:
+                    st.warning("Chưa đủ dữ liệu để phân tích cánh tay.")
+
+        else:
+            st.warning("Chưa có dữ liệu phân tích.")
         if result["detected"] == 0:
             st.warning(
                 "Không nhận diện được cơ thể. "
