@@ -187,7 +187,7 @@ def analyze_ready_posture(points, width, height):
         "goc_goi_phai": right_knee_angle,
         "do_nghieng_than_trong_hinh": torso_lean
     }
-def analyze(path):
+def analyze(path, mode):
     get_model()
 
     cap = cv2.VideoCapture(path)
@@ -871,8 +871,7 @@ if video:
             )
 
             with st.spinner("Đang nhận diện và phân tích video..."):
-                result_file, preview, total, detected, player_ids, pose_data = analyze(normalized)
-
+                result_file, preview, total, detected, player_ids, pose_data = analyze(normalized, mode)
             # Đọc video kết quả thành dữ liệu trong bộ nhớ
             with open(result_file, "rb") as f:
                 result_video = f.read()
