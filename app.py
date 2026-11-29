@@ -147,12 +147,10 @@ def analyze_ready_posture(points, width, height):
         left_ankle.x - right_ankle.x
     ) * width
 
-    if shoulder_width > 1:
-        stance_ratio = round(
-            ankle_width / shoulder_width, 2
-        )
-    else:
-        stance_ratio = None
+    stance_ratio = (
+        round(ankle_width / shoulder_width, 2)
+        if shoulder_width > 1 else None
+    )
 
     # Góc gập hai đầu gối
     left_knee_angle = calculate_angle(
@@ -163,7 +161,18 @@ def analyze_ready_posture(points, width, height):
         right_hip, right_knee, right_ankle
     )
 
-    # Độ nghiêng thân người trong hình ảnh
+    # Độ chênh lệch góc hai đầu gối
+    knee_difference = None
+
+    if (
+        left_knee_angle is not None
+        and right_knee_angle is not None
+    ):
+        knee_difference = round(
+            abs(left_knee_angle - right_knee_angle), 1
+        )
+
+    # Tâm hai vai và tâm hai hông
     shoulder_center = np.array([
         (left_shoulder.x + right_shoulder.x) / 2 * width,
         (left_shoulder.y + right_shoulder.y) / 2 * height
@@ -174,13 +183,15 @@ def analyze_ready_posture(points, width, height):
         (left_hip.y + right_hip.y) / 2 * height
     ])
 
+    # Độ nghiêng thân trong hình ảnh
     dx = abs(hip_center[0] - shoulder_center[0])
     dy = abs(hip_center[1] - shoulder_center[1])
 
     torso_lean = round(
         float(np.degrees(np.arctan2(dx, dy))), 1
     )
-    # Ước lượng vị trí hông tương đối trên chiều cao cơ thể
+
+    # Vị trí hông tương đối trên chiều cao cơ thể
     shoulder_y = (
         left_shoulder.y + right_shoulder.y
     ) / 2
@@ -201,13 +212,26 @@ def analyze_ready_posture(points, width, height):
         )
     else:
         hip_position_ratio = None
+
+    # Thông tin phục vụ đánh giá tư thế chuẩn bị
     return {
         "trang_thai": "Đủ dữ liệu đo",
+
         "do_rong_chan_so_voi_vai": stance_ratio,
+
         "goc_goi_trai": left_knee_angle,
         "goc_goi_phai": right_knee_angle,
+        "chenh_lech_goc_goi": knee_difference,
+
         "do_nghieng_than_trong_hinh": torso_lean,
-        "vi_tri_hong_tuong_doi": hip_position_ratio
+
+        "vi_tri_hong_tuong_doi": hip_position_ratio,
+
+        "nhan_xet": (
+            "Đã đo được các thông số tư thế. "
+            "Cần đối chiếu với tiêu chí kỹ thuật "
+            "và quan sát trực tiếp để đánh giá."
+        )
     }
 def analyze_arm_posture(points, width, height):
     left_shoulder = points[11]
@@ -1158,7 +1182,7 @@ if video:
                 track_id: items[-1]
                 for track_id, items in items_by_id.items()
             }
-                        # Tổng hợp tư thế bằng giá trị trung vị
+            # Tổng hợp tư thế bằng giá trị trung vị
             for track_id, item in latest_by_id.items():
                 player_items = items_by_id[track_id]
 
@@ -1177,6 +1201,7 @@ if video:
                     for key in [
                         "goc_goi_trai",
                         "goc_goi_phai",
+                        "chenh_lech_goc_goi",
                         "do_rong_chan_so_voi_vai",
                         "do_nghieng_than_trong_hinh",
                         "vi_tri_hong_tuong_doi"
@@ -1402,6 +1427,22 @@ if video:
                             "Vị trí hông tương đối",
                             f"{hip_position:.3f}" if hip_position is not None else "Chưa đo"
                         )
+                                  # Độ chênh lệch góc hai đầu gối
+                    knee_difference = ready.get("chenh_lech_goc_goi")
+
+                    st.metric(
+                        "Độ chênh lệch góc hai gối",
+                        f"{knee_difference}°"
+                        if knee_difference is not None else "Chưa đo"
+                    )
+
+                    # Nhận xét tư thế chuẩn bị
+                    st.info(
+                        ready.get(
+                            "nhan_xet",
+                            "Đã đo được các thông số tư thế."
+                        )
+                    )          
                 else:
                     st.warning("Chưa đủ dữ liệu để phân tích tư thế chuẩn bị.")
                 # Phân tích sự thay đổi tư thế
