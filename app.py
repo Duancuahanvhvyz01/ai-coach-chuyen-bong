@@ -1436,7 +1436,37 @@ if video:
                             delta=hip_change if hip_change is not None else None
                         )
                 else:
-                    st.info("Chưa đủ dữ liệu để so sánh tư thế giữa các khung hình.")                    
+                    st.info("Chưa đủ dữ liệu để so sánh tư thế giữa các khung hình.") 
+                # Phân tích chuyển động hai cổ tay
+                st.markdown("### 🙌 Sự thay đổi chuyển động hai cổ tay")
+
+                arm_move = item.get("arm_movement", {})
+
+                if arm_move.get("trang_thai") == "Đã phân tích":
+                    col1, col2 = st.columns(2)
+
+                    with col1:
+                        left_change = arm_move.get("thay_doi_co_tay_trai")
+                        st.metric(
+                            "Thay đổi cổ tay trái",
+                            f"{left_change:+.4f}",
+                            delta=left_change
+                        )
+
+                    with col2:
+                        right_change = arm_move.get("thay_doi_co_tay_phai")
+                        st.metric(
+                            "Thay đổi cổ tay phải",
+                            f"{right_change:+.4f}",
+                            delta=right_change
+                        )
+
+                    st.caption(
+                        "Giá trị dương: cổ tay di chuyển lên trong hình ảnh. "
+                        "Giá trị âm: cổ tay di chuyển xuống trong hình ảnh."
+                    )
+                else:
+                    st.info("Chưa đủ dữ liệu để phân tích chuyển động cổ tay.")                    
         else:
             st.warning("Chưa có dữ liệu phân tích.")
         if result["detected"] == 0:
