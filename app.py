@@ -100,7 +100,15 @@ def analyze_ready_posture(points, width, height):
         left_knee, right_knee,
         left_ankle, right_ankle
     ]
-
+    visibility_data = {
+        "vai_trai": round(left_shoulder.visibility, 2),
+        "vai_phai": round(right_shoulder.visibility, 2),
+        "khuyu_tay_trai": round(left_elbow.visibility, 2),
+        "khuyu_tay_phai": round(right_elbow.visibility, 2),
+        "co_tay_trai": round(left_wrist.visibility, 2),
+        "co_tay_phai": round(right_wrist.visibility, 2),
+        "mui": round(nose.visibility, 2)
+    }
     # Kiểm tra độ rõ của khung xương
     if min(p.visibility for p in required_points) < 0.5:
         return {
@@ -225,7 +233,10 @@ def analyze_arm_posture(points, width, height):
     ]
 
     if min(p.visibility for p in required_points) < 0.3:
-        return {"trang_thai": "Chưa đủ dữ liệu"}
+        return {
+            "trang_thai": "Chưa đủ dữ liệu",
+            "visibility": visibility_data
+        }
     def distance(a, b):
         return round(
             float(np.sqrt(
@@ -240,6 +251,7 @@ def analyze_arm_posture(points, width, height):
 
     return {
         "trang_thai": "Đủ dữ liệu đo",
+        "visibility": visibility_data,        
         "khoang_cach_hai_co_tay": wrist_distance,
         "ti_le_khoang_cach_co_tay_va_vai": (
             round(wrist_distance / shoulder_width, 2)
@@ -1139,7 +1151,23 @@ if video:
 
                 if valid_arm:
                     arm_summary = dict(valid_arm[-1])
+                    # Tổng hợp độ tin cậy từng điểm khung xương
+                    visibility_summary = {}
 
+                    for key in [
+                        "vai_trai",
+                        "vai_phai",
+                        "khuyu_tay_trai",
+                        "khuyu_tay_phai",
+                        "co_tay_trai",
+                        "co_tay_phai"
+                    ]:
+                        values = [
+                            x["visibility"][key]
+                            for x in player_items
+                            if "visibility" in x.get("arm_posture", {})
+                            and key in x["arm_posture"]["visibility"]
+                        ]
                     for key in [
                         "khoang_cach_hai_co_tay",
                         "ti_le_khoang_cach_co_tay_va_vai"
@@ -1216,6 +1244,31 @@ if video:
                     "Tỉ lệ nhận diện cánh tay",
                     f"{item.get('ti_le_nhan_dien_canh_tay', 0)}%"
                 )
+                visibility = arm.get("visibility_trung_binh", {})
+
+                if visibility:
+                    st.markdown("**🔍 Độ tin cậy khung xương cánh tay**")
+
+                    labels = {
+                        "vai_trai": "Vai trái",
+                        "vai_phai": "Vai phải",
+                        "khuyu_tay_trai": "Khuỷu tay trái",
+                        "khuyu_tay_phai": "Khuỷu tay phải",
+                        "co_tay_trai": "Cổ tay trái",
+                        "co_tay_phai": "Cổ tay phải"
+                    }
+
+                    cols = st.columns(3)
+
+                    for index, (key, label) in enumerate(labels.items()):
+                        with cols[index % 3]:
+                            value = visibility.get(key)
+
+                            st.metric(
+                                label,
+                                f"{value * 100:.1f}%"
+                                if value is not None else "Chưa có dữ liệu"
+                            )               
                 if arm.get("trang_thai") == "Đủ dữ liệu đo":
                     col1, col2, col3 = st.columns(3)
 
