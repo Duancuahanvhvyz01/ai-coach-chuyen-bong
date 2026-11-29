@@ -507,6 +507,55 @@ def analyze(path):
                         ready_posture = analyze_ready_posture(
                             person["points"], width, height
                         )
+
+                        # Phân tích sự thay đổi tư thế theo thời gian
+                        track = tracks[track_id]
+
+                        movement_change = {
+                            "trang_thai": "Chưa đủ dữ liệu"
+                        }
+
+                        if (
+                            ready_posture["trang_thai"] == "Đủ dữ liệu đo"
+                            and ready_posture["goc_goi_trai"] is not None
+                            and ready_posture["goc_goi_phai"] is not None
+                        ):
+                            current_left_knee = ready_posture["goc_goi_trai"]
+                            current_right_knee = ready_posture["goc_goi_phai"]
+                            current_torso = ready_posture["do_nghieng_than_trong_hinh"]
+
+                            current_stance = ready_posture["do_rong_chan_so_voi_vai"]
+
+                            current_knee = round(
+                                (current_left_knee + current_right_knee) / 2, 1
+                            )
+
+                            if "previous_posture" in track:
+                                previous = track["previous_posture"]
+
+                                movement_change = {
+                                    "trang_thai": "Đã phân tích",
+                                    "thay_doi_goc_goi": round(
+                                        current_knee - previous["goc_goi"], 1
+                                    ),
+                                    "thay_doi_do_nghieng_than": round(
+                                        current_torso - previous["do_nghieng_than"], 1
+                                    ),
+                                    "thay_doi_do_rong_chan": (
+                                        round(
+                                            current_stance - previous["do_rong_chan"], 2
+                                        )
+                                        if current_stance is not None
+                                        and previous["do_rong_chan"] is not None
+                                        else None
+                                    )
+                                }
+
+                            track["previous_posture"] = {
+                                "goc_goi": current_knee,
+                                "do_nghieng_than": current_torso,
+                                "do_rong_chan": current_stance
+                            }
                         pose_data.append({
                             "frame": int(frame_no),
                             "timestamp": round(frame_no / fps, 3),
@@ -515,6 +564,7 @@ def analyze(path):
                                 person["points"], width, height
                             ),
                             "ready_posture": ready_posture,
+                            "movement_change": movement_change,                            
                             "landmarks": landmarks,
                             "world_landmarks": world_landmarks
                         })                 
