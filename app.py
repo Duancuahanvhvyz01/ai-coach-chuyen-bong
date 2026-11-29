@@ -1,4 +1,5 @@
 import streamlit as st
+import statistics
 import cv2
 import numpy as np
 import mediapipe as mp
@@ -1078,14 +1079,85 @@ if video:
         pose_data = result["pose_data"]
 
         if pose_data:
-            latest_by_id = {}
+            # Gom toàn bộ dữ liệu theo từng người chơi
+            items_by_id = {}
 
             for item in pose_data:
-                latest_by_id[item["id"]] = item
+                track_id = item["id"]
 
+                if track_id not in items_by_id:
+                    items_by_id[track_id] = []
+
+                items_by_id[track_id].append(item)
+
+            # Giữ dữ liệu khung hình cuối để làm thông tin gốc
+            latest_by_id = {
+                track_id: items[-1]
+                for track_id, items in items_by_id.items()
+            }
+                        # Tổng hợp tư thế bằng giá trị trung vị
+            for track_id, item in latest_by_id.items():
+                player_items = items_by_id[track_id]
+
+                valid_ready = [
+                    x["ready_posture"]
+                    for x in player_items
+                    if x.get("ready_posture", {}).get("trang_thai")
+                    == "Đủ dữ liệu đo"
+                ]
+
+                if valid_ready:
+                    ready_summary = {
+                        "trang_thai": "Đủ dữ liệu đo"
+                    }
+
+                    for key in [
+                        "goc_goi_trai",
+                        "goc_goi_phai",
+                        "do_rong_chan_so_voi_vai",
+                        "do_nghieng_than_trong_hinh",
+                        "vi_tri_hong_tuong_doi"
+                    ]:
+                        values = [
+                            x.get(key)
+                            for x in valid_ready
+                            if isinstance(x.get(key), (int, float))
+                        ]
+
+                        ready_summary[key] = (
+                            round(statistics.median(values), 3)
+                            if values else None
+                        )
+
+                    item["ready_posture"] = ready_summary
+                # Thống kê số khung hình
+                item["so_khung_hinh_hop_le"] = len(valid_ready)
+                item["tong_so_khung_hinh"] = len(player_items)
+
+                item["ti_le_nhan_dien"] = round(
+                    len(valid_ready) / len(player_items) * 100, 1
+                ) if player_items else 0                    
             for track_id, item in latest_by_id.items():
                 st.subheader(f"Người chơi ID {track_id}")
+                col1, col2, col3 = st.columns(3)
 
+                with col1:
+                    st.metric(
+                        "Khung hình đủ dữ liệu",
+                        item.get("so_khung_hinh_hop_le", 0)
+                    )
+
+                with col2:
+                    st.metric(
+                        "Khung hình đã nhận diện",
+                        item.get("tong_so_khung_hinh", 0)
+                    )
+
+                with col3:
+                    st.metric(
+                        "Tỉ lệ phân tích tư thế",
+                        f"{item.get('ti_le_nhan_dien', 0)}%"
+                    )
                 arm = item.get("arm_posture", {})
 
                 if arm.get("trang_thai") == "Đủ dữ liệu đo":
