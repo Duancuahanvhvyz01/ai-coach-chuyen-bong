@@ -224,9 +224,8 @@ def analyze_arm_posture(points, width, height):
         left_wrist, right_wrist, nose
     ]
 
-    if min(p.visibility for p in required_points) < 0.5:
+    if min(p.visibility for p in required_points) < 0.3:
         return {"trang_thai": "Chưa đủ dữ liệu"}
-
     def distance(a, b):
         return round(
             float(np.sqrt(
