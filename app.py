@@ -597,6 +597,10 @@ def analyze(path, mode):
                         # Theo dõi chuyển động hai cổ tay
                         track = tracks[track_id]
 
+                        # Khởi tạo lịch sử nếu chưa có
+                        if "arm_history" not in track:
+                            track["arm_history"] = []
+
                         arm_movement = {
                             "trang_thai": "Chưa đủ dữ liệu"
                         }
@@ -609,6 +613,9 @@ def analyze(path, mode):
                                 "right_y": arm_posture["vi_tri_co_tay"]["co_tay_phai_y"],
                                 "timestamp": round(frame_no / fps, 3)
                             }
+
+                            # Lưu vị trí cổ tay vào lịch sử
+                            track["arm_history"].append(current_arm)
 
                             if track["previous_arm"] is not None:
                                 previous = track["previous_arm"]
@@ -919,7 +926,15 @@ def analyze(path, mode):
     finally:
         if os.path.exists(output):
             os.remove(output)
+    # Đưa lịch sử chuyển động cổ tay vào kết quả từng người
+    for track_id, track in tracks.items():
+        history = track.get("arm_history", [])
 
+        if history:
+            for item in reversed(pose_data):
+                if item["id"] == track_id:
+                    item["arm_history"] = history
+                    break
     return h264_output, preview, total, detected, sorted(seen_ids), pose_data
 
 # ==============================
@@ -1466,7 +1481,102 @@ if video:
                         "Giá trị âm: cổ tay di chuyển xuống trong hình ảnh."
                     )
                 else:
-                    st.info("Chưa đủ dữ liệu để phân tích chuyển động cổ tay.")                    
+                    st.info("Chưa đủ dữ liệu để phân tích chuyển động cổ tay.")
+                # Thống kê chuyển động cổ tay trong toàn video
+                st.markdown("### 📊 Thống kê chuyển động cổ tay")
+
+                history = item.get("arm_history", [])
+
+                if len(history) >= 2:
+                    left_values = [x["left_y"] for x in history]
+                    right_values = [x["right_y"] for x in history]
+                    times = [x["timestamp"] for x in history]
+
+                    def count_arm_movements(values):
+                        raises = 0
+                        lowers = 0
+                        direction = 0
+                        threshold = 0.015
+
+                        for previous, current in zip(values, values[1:]):
+                            change = previous - current
+
+                            if change >= threshold:
+                                new_direction = 1
+                            elif change <= -threshold:
+                                new_direction = -1
+                            else:
+                                continue
+
+                            if new_direction != direction:
+                                if new_direction == 1:
+                                    raises += 1
+                                else:
+                                    lowers += 1
+
+                                direction = new_direction
+
+                        return raises, lowers
+
+                    left_raises, left_lowers = count_arm_movements(left_values)
+                    right_raises, right_lowers = count_arm_movements(right_values)
+
+                    col1, col2 = st.columns(2)
+
+                    with col1:
+                        st.markdown("**Cổ tay trái**")
+                        st.metric("Số lần nâng lên", left_raises)
+                        st.metric("Số lần hạ xuống", left_lowers)
+
+                    with col2:
+                        st.markdown("**Cổ tay phải**")
+                        st.metric("Số lần nâng lên", right_raises)
+                        st.metric("Số lần hạ xuống", right_lowers)
+
+                    st.markdown("**Biên độ chuyển động**")
+
+                    col1, col2 = st.columns(2)
+
+                    with col1:
+                        st.metric(
+                            "Biên độ cổ tay trái",
+                            f"{max(left_values) - min(left_values):.4f}"
+                        )
+
+                    with col2:
+                        st.metric(
+                            "Biên độ cổ tay phải",
+                            f"{max(right_values) - min(right_values):.4f}"
+                        )
+
+                    st.markdown("**Biểu đồ chuyển động theo thời gian**")
+
+                    chart_data = [
+                        {
+                            "Thời gian (giây)": t,
+                            "Cổ tay trái": left,
+                            "Cổ tay phải": right
+                        }
+                        for t, left, right in zip(
+                            times, left_values, right_values
+                        )
+                    ]
+
+                    st.line_chart(
+                        chart_data,
+                        x="Thời gian (giây)",
+                        y=["Cổ tay trái", "Cổ tay phải"]
+                    )
+
+                    st.caption(
+                        "Lưu ý: Tọa độ nhỏ hơn tương ứng với cổ tay nằm cao hơn "
+                        "trong hình ảnh. Ngưỡng thống kê là 0.015."
+                    )
+
+                else:
+                    st.info(
+                        "Chưa đủ dữ liệu lịch sử để thống kê chuyển động cổ tay."
+                    )                    
         else:
             st.warning("Chưa có dữ liệu phân tích.")
         if result["detected"] == 0:
