@@ -652,19 +652,35 @@ def analyze(path, mode):
                             # Chỉ tính dịch chuyển khi người chơi
                             # xuất hiện liên tục ở hai lần phân tích
                             center_movement = None
+                            center_movement_pixels = None
 
                             if old_missing == 0 and old_center is not None:
                                 dx = new_center[0] - old_center[0]
                                 dy = new_center[1] - old_center[1]
 
+                                # Độ dịch chuyển theo tọa độ chuẩn hóa
                                 center_movement = round(
                                     (dx ** 2 + dy ** 2) ** 0.5,
                                     4
                                 )
 
+                                # Quy đổi sang pixel
+                                dx_pixels = dx * width
+                                dy_pixels = dy * height
+
+                                center_movement_pixels = round(
+                                    (
+                                        dx_pixels ** 2
+                                        + dy_pixels ** 2
+                                    ) ** 0.5,
+                                    2
+                                )
+
                             tracks[track_id]["previous_center"] = old_center
                             tracks[track_id]["center_movement"] = center_movement
-
+                            tracks[track_id]["center_movement_pixels"] = (
+                                center_movement_pixels
+                            )
                             tracks[track_id]["center"] = new_center
                             tracks[track_id]["bbox"] = (
                                 people[person_idx]["bbox"]
@@ -921,6 +937,9 @@ def analyze(path, mode):
                             "movement_change": movement_change,
                             "center_movement": tracks[track_id].get(
                                 "center_movement"
+                            ), 
+                            "center_movement_pixels": tracks[track_id].get(
+                                "center_movement_pixels"
                             ),                            
                             "arm_movement": arm_movement,
                             "arm_posture": arm_posture,
@@ -1370,22 +1389,43 @@ if video:
                     if isinstance(x.get("center_movement"), (int, float))
                 ]
 
+                movement_values = [
+                    x["center_movement"]
+                    for x in player_items
+                    if isinstance(x.get("center_movement"), (int, float))
+                ]
+
+                movement_pixels = [
+                    x["center_movement_pixels"]
+                    for x in player_items
+                    if isinstance(
+                        x.get("center_movement_pixels"), (int, float)
+                    )
+                ]
+
                 item["movement_summary"] = {
                     "so_lan_do": len(movement_values),
+
                     "trung_binh": (
                         round(statistics.mean(movement_values), 4)
                         if movement_values else None
                     ),
+
                     "lon_nhat": (
                         round(max(movement_values), 4)
                         if movement_values else None
                     ),
-                    "tong_dich_chuyen": (
-                        round(sum(movement_values), 4)
-                        if movement_values else None
-                    )
-                }                
 
+                    "trung_binh_pixel": (
+                        round(statistics.mean(movement_pixels), 2)
+                        if movement_pixels else None
+                    ),
+
+                    "lon_nhat_pixel": (
+                        round(max(movement_pixels), 2)
+                        if movement_pixels else None
+                    )
+                }
                 valid_ready = [
                     x["ready_posture"]
                     for x in player_items
@@ -1949,7 +1989,49 @@ if video:
                         "hệ thống chưa xác định được hướng nhìn của mắt, "
                         "vị trí bóng và việc di chuyển đúng đến điểm rơi bóng."
                     )
+                    # Thống kê di chuyển của người chơi
+                    st.markdown("#### 🏃 Di chuyển của người chơi")
 
+                    movement = item.get("movement_summary", {})
+
+                    col1, col2, col3 = st.columns(3)
+
+                    with col1:
+                        st.metric(
+                            "Số lần đo dịch chuyển",
+                            movement.get("so_lan_do", 0)
+                        )
+
+                    with col2:
+                        average_movement = movement.get(
+                            "trung_binh_pixel"
+                        )
+
+                        st.metric(
+                            "Dịch chuyển trung bình",
+                            f"{average_movement} px"
+                            if average_movement is not None
+                            else "Chưa đo được"
+                        )
+
+                    with col3:
+                        max_movement = movement.get(
+                            "lon_nhat_pixel"
+                        )
+
+                        st.metric(
+                            "Dịch chuyển lớn nhất",
+                            f"{max_movement} px"
+                            if max_movement is not None
+                            else "Chưa đo được"
+                        )
+
+                    st.caption(
+                        "Các số đo thể hiện sự thay đổi vị trí tâm cơ thể "
+                        "giữa hai khung hình phân tích liên tiếp. "
+                        "Chúng chưa xác định được người chơi có di chuyển "
+                        "đúng đến điểm rơi của bóng hay không."
+                    )
                 else:
                     st.info(
                         "Chưa đủ dữ liệu để phân tích tư thế chuẩn bị."
