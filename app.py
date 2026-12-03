@@ -1379,8 +1379,6 @@ if video:
                         "Độ tin cậy tay phải",
                         f"{item.get('ti_le_tay_phai', 0)}%"
                     )                    
-                    f"{item.get('ti_le_nhan_dien_canh_tay', 0)}%"
-                )
                 visibility = arm.get("visibility_trung_binh", {})
 
                 if visibility:
