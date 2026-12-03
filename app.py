@@ -640,7 +640,12 @@ def analyze(path, mode):
                                 "center": person["center"],
                                 "bbox": person["bbox"],
                                 "missing": 0,
-                                "previous_arm": None,
+                                "previous_arm": {
+                                    "left_y": None,
+                                    "right_y": None,
+                                    "left_time": None,
+                                    "right_time": None
+                                },
                                 "arm_history": []
                             }
                     # Lưu lại các ID đã xuất hiện
@@ -715,26 +720,40 @@ def analyze(path, mode):
                         if left_y is not None or right_y is not None:
                             track["arm_history"].append(current_arm)
 
-                        previous = track.get("previous_arm")
+                        previous = track.get("previous_arm") or {
+                            "left_y": None,
+                            "right_y": None,
+                            "left_time": None,
+                            "right_time": None
+                        }
 
-                        if previous is None:
-                            previous = {
-                                "left_y": None,
-                                "right_y": None
-                            }
+                        current_time = current_arm["timestamp"]
+                        max_gap = 0.5
 
                         movement_data = {}
 
                         # Phân tích chuyển động cổ tay trái
                         if left_y is not None:
-                            if previous.get("left_y") is not None:
+                            previous_time = previous.get("left_time")
+
+                            if (
+                                previous.get("left_y") is not None
+                                and previous_time is not None
+                                and current_time - previous_time <= max_gap
+                            ):
                                 movement_data["thay_doi_co_tay_trai"] = round(
                                     previous["left_y"] - left_y, 4
                                 )
 
                         # Phân tích chuyển động cổ tay phải
                         if right_y is not None:
-                            if previous.get("right_y") is not None:
+                            previous_time = previous.get("right_time")
+
+                            if (
+                                previous.get("right_y") is not None
+                                and previous_time is not None
+                                and current_time - previous_time <= max_gap
+                            ):
                                 movement_data["thay_doi_co_tay_phai"] = round(
                                     previous["right_y"] - right_y, 4
                                 )
@@ -743,10 +762,10 @@ def analyze(path, mode):
                             arm_movement = {
                                 "trang_thai": "Đã phân tích",
                                 **movement_data,
-                                "thoi_gian": current_arm["timestamp"]
+                                "thoi_gian": current_time
                             }
 
-                        # Cập nhật riêng dữ liệu gần nhất của từng tay
+                        # Cập nhật dữ liệu riêng cho từng cổ tay
                         track["previous_arm"] = {
                             "left_y": (
                                 left_y if left_y is not None
@@ -755,6 +774,14 @@ def analyze(path, mode):
                             "right_y": (
                                 right_y if right_y is not None
                                 else previous.get("right_y")
+                            ),
+                            "left_time": (
+                                current_time if left_y is not None
+                                else previous.get("left_time")
+                            ),
+                            "right_time": (
+                                current_time if right_y is not None
+                                else previous.get("right_time")
                             )
                         }
                         if mode == "Chuyền bóng thấp tay":
@@ -1827,115 +1854,75 @@ if video:
 
                 history = item.get("arm_history", [])
 
-                def count_arm_movements(values):
+                def count_arm_movements(history, key):
                     raises = 0
                     lowers = 0
                     direction = 0
                     threshold = 0.015
+                    max_gap = 0.5
 
-                    for previous, current in zip(values, values[1:]):
-                        change = previous - current
+                    previous_y = None
+                    previous_time = None
 
-                        if change >= threshold:
-                            new_direction = 1
-                        elif change <= -threshold:
-                            new_direction = -1
-                        else:
+                    for item in history:
+                        current_y = item.get(key)
+                        current_time = item.get("timestamp")
+
+                        if current_y is None or current_time is None:
+                            previous_y = None
+                            previous_time = None
+                            direction = 0
                             continue
 
-                        if new_direction != direction:
-                            if new_direction == 1:
-                                raises += 1
-                            else:
-                                lowers += 1
+                        if (
+                            previous_y is not None
+                            and previous_time is not None
+                        ):
+                            time_gap = current_time - previous_time
 
-                            direction = new_direction
+                            if 0 < time_gap <= max_gap:
+                                change = previous_y - current_y
+
+                                if change >= threshold:
+                                    new_direction = 1
+                                elif change <= -threshold:
+                                    new_direction = -1
+                                else:
+                                    new_direction = direction
+
+                                if new_direction != direction:
+                                    if new_direction == 1:
+                                        raises += 1
+                                    elif new_direction == -1:
+                                        lowers += 1
+
+                                    direction = new_direction
+                            else:
+                                direction = 0
+
+                        previous_y = current_y
+                        previous_time = current_time
 
                     return raises, lowers
-
-                # Lọc dữ liệu riêng từng cổ tay
-                left_history = [
-                    x for x in history
-                    if x.get("left_y") is not None
-                ]
-
-                right_history = [
-                    x for x in history
-                    if x.get("right_y") is not None
-                ]
-
-                left_values = [x["left_y"] for x in left_history]
-                right_values = [x["right_y"] for x in right_history]
-
+                # Thống kê riêng từng cổ tay
                 col1, col2 = st.columns(2)
 
                 with col1:
                     st.markdown("**✋ Cổ tay trái**")
 
-                    if len(left_values) >= 2:
-                        raises, lowers = count_arm_movements(left_values)
+                    raises, lowers = count_arm_movements(
+                        history, "left_y"
+                    )
 
-                        st.metric("Số lần nâng lên", raises)
-                        st.metric("Số lần hạ xuống", lowers)
-                        st.metric(
-                            "Biên độ chuyển động",
-                            f"{max(left_values) - min(left_values):.4f}"
-                        )
-                        st.caption(
-                            f"Số khung hình có dữ liệu: {len(left_values)}"
-                        )
-                    else:
-                        st.info("Chưa đủ dữ liệu cổ tay trái.")
+                    st.metric("Số lần nâng lên", raises)
+                    st.metric("Số lần hạ xuống", lowers)
 
                 with col2:
                     st.markdown("**✋ Cổ tay phải**")
 
-                    if len(right_values) >= 2:
-                        raises, lowers = count_arm_movements(right_values)
-
-                        st.metric("Số lần nâng lên", raises)
-                        st.metric("Số lần hạ xuống", lowers)
-                        st.metric(
-                            "Biên độ chuyển động",
-                            f"{max(right_values) - min(right_values):.4f}"
-                        )
-                        st.caption(
-                            f"Số khung hình có dữ liệu: {len(right_values)}"
-                        )
-                    else:
-                        st.info("Chưa đủ dữ liệu cổ tay phải.")
-
-                # Biểu đồ chuyển động
-                if left_values or right_values:
-                    st.markdown("**📈 Biểu đồ chuyển động theo thời gian**")
-
-                    chart_data = [
-                        {
-                            "Thời gian (giây)": x.get("timestamp"),
-                            "Cổ tay trái": x.get("left_y"),
-                            "Cổ tay phải": x.get("right_y")
-                        }
-                        for x in history
-                    ]
-
-                    st.line_chart(
-                        chart_data,
-                        x="Thời gian (giây)",
-                        y=["Cổ tay trái", "Cổ tay phải"]
+                    raises, lowers = count_arm_movements(
+                        history, "right_y"
                     )
 
-                    st.caption(
-                        "Tọa độ nhỏ hơn tương ứng với cổ tay nằm cao hơn "
-                        "trong hình ảnh. Ngưỡng thống kê là 0.015."
-                    )
-                else:
-                    st.info(
-                        "Chưa có dữ liệu lịch sử chuyển động cổ tay."
-                    )
-        else:
-            st.warning("Chưa có dữ liệu phân tích.")
-        if result["detected"] == 0:
-            st.warning(
-                "Không nhận diện được cơ thể. "
-                "Hãy kiểm tra ánh sáng và góc quay."
-            )
+                    st.metric("Số lần nâng lên", raises)
+                    st.metric("Số lần hạ xuống", lowers)                    
