@@ -684,16 +684,17 @@ def analyze(path, mode):
                                     left_shoulder.visibility >= 0.3
                                     and right_shoulder.visibility >= 0.3
                                 ):
-                                    shoulder_width_pixels = (
-                                        (
-                                            left_shoulder.x - right_shoulder.x
-                                        ) ** 2
-                                        +
-                                        (
-                                            left_shoulder.y - right_shoulder.y
-                                        ) ** 2
-                                    ) ** 0.5 * width
+                                    dx_shoulder = (
+                                        left_shoulder.x - right_shoulder.x
+                                    ) * width
 
+                                    dy_shoulder = (
+                                        left_shoulder.y - right_shoulder.y
+                                    ) * height
+
+                                    shoulder_width_pixels = (
+                                        dx_shoulder ** 2 + dy_shoulder ** 2
+                                    ) ** 0.5
                                     # Chỉ tính khi chiều rộng vai đủ lớn
                                     min_shoulder_width = width * 0.02
 
