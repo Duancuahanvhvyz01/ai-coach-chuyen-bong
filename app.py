@@ -655,7 +655,6 @@ def analyze(path, mode):
                             center_movement_pixels = None
                             center_movement_shoulder_ratio = None
                             movement_measurement_reason = "Chưa có dữ liệu dịch chuyển"
-                            movement_measurement_reason = "Chưa có dữ liệu dịch chuyển"
                             if old_missing <= 1 and old_center is not None:
                                 dx = new_center[0] - old_center[0]
                                 dy = new_center[1] - old_center[1]
@@ -725,7 +724,10 @@ def analyze(path, mode):
                             )
                             tracks[track_id]["center_movement_shoulder_ratio"] = (
                                 center_movement_shoulder_ratio
-                            )                            
+                            ) 
+                            tracks[track_id]["movement_measurement_reason"] = (
+                                movement_measurement_reason
+                            )
                             tracks[track_id]["center"] = new_center
                             tracks[track_id]["bbox"] = (
                                 people[person_idx]["bbox"]
@@ -745,7 +747,12 @@ def analyze(path, mode):
                             tracks[track_id] = {
                                 "center": person["center"],
                                 "previous_center": None,
-                                "center_movement": None,                                
+                                "center_movement": None,
+                                "center_movement_pixels": None,
+                                "center_movement_shoulder_ratio": None,
+                                "movement_measurement_reason": (
+                                    "Chưa có dữ liệu dịch chuyển"
+                                ),
                                 "bbox": person["bbox"],
                                 "missing": 0,
                                 "previous_arm": {
@@ -989,8 +996,9 @@ def analyze(path, mode):
                             "center_movement_shoulder_ratio": tracks[track_id].get(
                                 "center_movement_shoulder_ratio"
                             ),
-                            "movement_measurement_reason": (
-                                movement_measurement_reason
+                            "movement_measurement_reason": tracks[track_id].get(
+                                "movement_measurement_reason",
+                                "Chưa có dữ liệu dịch chuyển"
                             ),
                             "arm_movement": arm_movement,
                             "arm_posture": arm_posture,
