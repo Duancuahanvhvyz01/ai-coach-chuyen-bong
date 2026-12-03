@@ -1472,6 +1472,10 @@ if video:
                         round(statistics.mean(movement_shoulder_ratios), 4)
                         if movement_shoulder_ratios else None
                     ),
+                    "trung_vi_theo_vai": (
+                        round(statistics.median(movement_shoulder_ratios), 4)
+                        if movement_shoulder_ratios else None
+                    ),                    
 
                     "lon_nhat_theo_vai": (
                         round(max(movement_shoulder_ratios), 4)
@@ -2074,6 +2078,14 @@ if video:
                             if max_movement is not None
                             else "Chưa đo được"
                         )
+                    median_ratio = movement.get("trung_vi_theo_vai")
+
+                    st.metric(
+                        "Trung vị dịch chuyển",
+                        f"{median_ratio} lần"
+                        if median_ratio is not None
+                        else "Chưa đo được"
+                    )                        
 
                     # Thống kê dịch chuyển tương đối theo chiều rộng vai
                     st.markdown("**📏 Dịch chuyển tương đối theo chiều rộng vai**")
