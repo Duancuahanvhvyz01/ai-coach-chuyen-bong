@@ -1364,10 +1364,13 @@ if video:
                         f"{item.get('ti_le_nhan_dien', 0)}%"
                     )
                 arm = item.get("arm_posture", {})
+
                 st.metric(
                     "Tỉ lệ nhận diện cánh tay",
-                col1, col2 = st.columns(2)
+                    f"{item.get('ti_le_nhan_dien_canh_tay', 0)}%"
+                )
 
+                col1, col2 = st.columns(2)
                 with col1:
                     st.metric(
                         "Độ tin cậy tay trái",
