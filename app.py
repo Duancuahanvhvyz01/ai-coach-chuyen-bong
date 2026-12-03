@@ -81,7 +81,6 @@ def detect_body_direction(points, width, height):
 
 def analyze_ready_posture(points, width, height):
 
-    # Lấy các điểm khung xương cần thiết
     left_shoulder = points[11]
     right_shoulder = points[12]
 
@@ -101,24 +100,21 @@ def analyze_ready_posture(points, width, height):
         left_ankle, right_ankle
     ]
 
-    # Kiểm tra độ rõ của khung xương
     if min(p.visibility for p in required_points) < 0.5:
         return {
             "trang_thai": "Chưa đủ dữ liệu"
         }
 
-    # Chuyển tọa độ chuẩn hóa sang pixel
     def pixel(point):
-        return (
+        return np.array([
             point.x * width,
             point.y * height
-        )
+        ])
 
-    # Tính góc tại một khớp
     def calculate_angle(a, b, c):
-        a = np.array(pixel(a))
-        b = np.array(pixel(b))
-        c = np.array(pixel(c))
+        a = pixel(a)
+        b = pixel(b)
+        c = pixel(c)
 
         ba = a - b
         bc = c - b
@@ -152,7 +148,7 @@ def analyze_ready_posture(points, width, height):
         if shoulder_width > 1 else None
     )
 
-    # Góc gập hai đầu gối
+    # Góc hai đầu gối
     left_knee_angle = calculate_angle(
         left_hip, left_knee, left_ankle
     )
@@ -161,7 +157,6 @@ def analyze_ready_posture(points, width, height):
         right_hip, right_knee, right_ankle
     )
 
-    # Độ chênh lệch góc hai đầu gối
     knee_difference = None
 
     if (
@@ -172,18 +167,15 @@ def analyze_ready_posture(points, width, height):
             abs(left_knee_angle - right_knee_angle), 1
         )
 
-    # Tâm hai vai và tâm hai hông
-    shoulder_center = np.array([
-        (left_shoulder.x + right_shoulder.x) / 2 * width,
-        (left_shoulder.y + right_shoulder.y) / 2 * height
-    ])
+    # Tâm vai và tâm hông
+    shoulder_center = (
+        pixel(left_shoulder) + pixel(right_shoulder)
+    ) / 2
 
-    hip_center = np.array([
-        (left_hip.x + right_hip.x) / 2 * width,
-        (left_hip.y + right_hip.y) / 2 * height
-    ])
+    hip_center = (
+        pixel(left_hip) + pixel(right_hip)
+    ) / 2
 
-    # Độ nghiêng thân trong hình ảnh
     dx = abs(hip_center[0] - shoulder_center[0])
     dy = abs(hip_center[1] - shoulder_center[1])
 
@@ -191,7 +183,7 @@ def analyze_ready_posture(points, width, height):
         float(np.degrees(np.arctan2(dx, dy))), 1
     )
 
-    # Vị trí hông tương đối trên chiều cao cơ thể
+    # Vị trí hông tương đối
     shoulder_y = (
         left_shoulder.y + right_shoulder.y
     ) / 2
@@ -206,14 +198,43 @@ def analyze_ready_posture(points, width, height):
 
     body_height = ankle_y - shoulder_y
 
-    if body_height > 0.01:
-        hip_position_ratio = round(
+    hip_position_ratio = (
+        round(
             (hip_y - shoulder_y) / body_height, 3
         )
-    else:
-        hip_position_ratio = None
+        if body_height > 0.01 else None
+    )
 
-    # Thông tin phục vụ đánh giá tư thế chuẩn bị
+    # Đánh giá các dấu hiệu có thể đo được
+    average_knee = None
+
+    if (
+        left_knee_angle is not None
+        and right_knee_angle is not None
+    ):
+        average_knee = round(
+            (left_knee_angle + right_knee_angle) / 2,
+            1
+        )
+
+    stance_assessment = (
+        "Đạt độ rộng chân bằng hoặc lớn hơn vai"
+        if stance_ratio is not None and stance_ratio >= 1.0
+        else "Chân hẹp hơn vai"
+        if stance_ratio is not None
+        else "Chưa xác định"
+    )
+
+    # Đây chỉ là dấu hiệu khuỵu gối theo ngưỡng thử nghiệm,
+    # không phải ngưỡng chấm điểm do giáo viên quy định.
+    knee_assessment = (
+        "Có dấu hiệu khuỵu gối"
+        if average_knee is not None and average_knee < 170
+        else "Chân tương đối duỗi"
+        if average_knee is not None
+        else "Chưa xác định"
+    )
+
     return {
         "trang_thai": "Đủ dữ liệu đo",
 
@@ -221,16 +242,21 @@ def analyze_ready_posture(points, width, height):
 
         "goc_goi_trai": left_knee_angle,
         "goc_goi_phai": right_knee_angle,
+        "goc_goi_trung_binh": average_knee,
         "chenh_lech_goc_goi": knee_difference,
 
         "do_nghieng_than_trong_hinh": torso_lean,
 
         "vi_tri_hong_tuong_doi": hip_position_ratio,
 
+        "danh_gia_do_rong_chan": stance_assessment,
+        "danh_gia_khuỵu_goi": knee_assessment,
+
         "nhan_xet": (
-            "Đã đo được các thông số tư thế. "
-            "Cần đối chiếu với tiêu chí kỹ thuật "
-            "và quan sát trực tiếp để đánh giá."
+            "Đã đo được các thông số tư thế chuẩn bị. "
+            "Kết quả khuỵu gối sử dụng ngưỡng thử nghiệm, "
+            "không phải ngưỡng chấm điểm chính thức. "
+            "Cần quan sát trực tiếp để xác nhận tư thế phù hợp."
         )
     }
 def analyze_arm_posture(points, width, height):
@@ -617,14 +643,33 @@ def analyze(path, mode):
                             assigned[person_idx] = track_id
                             used_tracks.add(track_id)
 
-                            tracks[track_id]["center"] = (
-                                people[person_idx]["center"]
-                            )
+                            # Lưu vị trí trước đó của người chơi
+                            old_center = tracks[track_id]["center"]
+                            old_missing = tracks[track_id]["missing"]
+
+                            new_center = people[person_idx]["center"]
+
+                            # Chỉ tính dịch chuyển khi người chơi
+                            # xuất hiện liên tục ở hai lần phân tích
+                            center_movement = None
+
+                            if old_missing == 0 and old_center is not None:
+                                dx = new_center[0] - old_center[0]
+                                dy = new_center[1] - old_center[1]
+
+                                center_movement = round(
+                                    (dx ** 2 + dy ** 2) ** 0.5,
+                                    4
+                                )
+
+                            tracks[track_id]["previous_center"] = old_center
+                            tracks[track_id]["center_movement"] = center_movement
+
+                            tracks[track_id]["center"] = new_center
                             tracks[track_id]["bbox"] = (
                                 people[person_idx]["bbox"]
                             )
                             tracks[track_id]["missing"] = 0
-
                     # Cấp ID cho người chưa được ghép
                     for person_idx, person in enumerate(people):
                         if (
@@ -638,6 +683,8 @@ def analyze(path, mode):
 
                             tracks[track_id] = {
                                 "center": person["center"],
+                                "previous_center": None,
+                                "center_movement": None,                                
                                 "bbox": person["bbox"],
                                 "missing": 0,
                                 "previous_arm": {
@@ -872,6 +919,9 @@ def analyze(path, mode):
                             ),
                             "ready_posture": ready_posture,
                             "movement_change": movement_change,
+                            "center_movement": tracks[track_id].get(
+                                "center_movement"
+                            ),                            
                             "arm_movement": arm_movement,
                             "arm_posture": arm_posture,
                             "landmarks": landmarks,
@@ -1313,6 +1363,28 @@ if video:
             # Tổng hợp tư thế bằng giá trị trung vị
             for track_id, item in latest_by_id.items():
                 player_items = items_by_id[track_id]
+                # Tổng hợp độ dịch chuyển của người chơi
+                movement_values = [
+                    x["center_movement"]
+                    for x in player_items
+                    if isinstance(x.get("center_movement"), (int, float))
+                ]
+
+                item["movement_summary"] = {
+                    "so_lan_do": len(movement_values),
+                    "trung_binh": (
+                        round(statistics.mean(movement_values), 4)
+                        if movement_values else None
+                    ),
+                    "lon_nhat": (
+                        round(max(movement_values), 4)
+                        if movement_values else None
+                    ),
+                    "tong_dich_chuyen": (
+                        round(sum(movement_values), 4)
+                        if movement_values else None
+                    )
+                }                
 
                 valid_ready = [
                     x["ready_posture"]
@@ -1722,6 +1794,8 @@ if video:
                 ready = item.get("ready_posture", {})
 
                 if ready.get("trang_thai") == "Đủ dữ liệu đo":
+
+                    # Các thông số đo được
                     col1, col2, col3, col4 = st.columns(4)
 
                     with col1:
@@ -1748,33 +1822,51 @@ if video:
                     with col4:
                         torso = ready.get("do_nghieng_than_trong_hinh")
                         st.metric(
-                            "Độ nghiêng thân",
+                            "Độ nghiêng thân trên ảnh",
                             f"{torso}°" if torso is not None else "Chưa đo"
                         )
-                    col5 = st.columns(1)[0]
+
+                    col5, col6 = st.columns(2)
 
                     with col5:
                         hip_position = ready.get("vi_tri_hong_tuong_doi")
                         st.metric(
                             "Vị trí hông tương đối",
-                            f"{hip_position:.3f}" if hip_position is not None else "Chưa đo"
+                            f"{hip_position:.3f}"
+                            if hip_position is not None else "Chưa đo"
                         )
-                    # Độ chênh lệch góc hai đầu gối
-                    knee_difference = ready.get("chenh_lech_goc_goi")
 
-                    st.metric(
-                        "Độ chênh lệch góc hai gối",
-                        f"{knee_difference}°"
-                        if knee_difference is not None else "Chưa đo"
+                    with col6:
+                        knee_difference = ready.get("chenh_lech_goc_goi")
+                        st.metric(
+                            "Độ chênh lệch góc hai gối",
+                            f"{knee_difference}°"
+                            if knee_difference is not None else "Chưa đo"
+                        )
+
+                    # Nhận xét độ rộng chân và khuỵu gối
+                    st.markdown("#### 📌 Nhận xét các dấu hiệu tư thế")
+
+                    stance_assessment = ready.get(
+                        "danh_gia_do_rong_chan",
+                        "Chưa xác định"
                     )
 
-                    # Nhận xét tư thế chuẩn bị
+                    knee_assessment = ready.get(
+                        "danh_gia_khuỵu_goi",
+                        "Chưa xác định"
+                    )
+
+                    st.write(f"• **Độ rộng chân:** {stance_assessment}")
+                    st.write(f"• **Đầu gối:** {knee_assessment}")
+
                     st.info(
                         ready.get(
                             "nhan_xet",
-                            "Đã đo được các thông số tư thế."
+                            "Đã đo được các thông số tư thế chuẩn bị."
                         )
-                    ) 
+                    )
+
                     # Phân tích và đánh giá tư thế chuẩn bị
                     st.markdown("### 🤖 Phân tích và đánh giá")
 
@@ -1811,8 +1903,8 @@ if video:
                         if left_knee is not None and right_knee is not None:
                             comments.append(
                                 f"Hai góc gối lần lượt là {left_knee}° "
-                                f"và {right_knee}°. Góc gần 180° "
-                                "thể hiện chân tương đối duỗi thẳng."
+                                f"và {right_knee}°. Góc càng gần 180° "
+                                "thì chân càng có xu hướng duỗi thẳng."
                             )
 
                         if knee_diff is not None:
@@ -1827,7 +1919,9 @@ if video:
 
                         if torso is not None:
                             comments.append(
-                                f"Độ nghiêng thân đo được là {torso}°."
+                                f"Độ nghiêng thân trong hình chiếu 2D là {torso}°. "
+                                "Thông số này chưa đủ để kết luận thân người "
+                                "đang nghiêng về phía trước."
                             )
 
                         if comments:
@@ -1845,10 +1939,21 @@ if video:
                     st.caption(
                         "Ngưỡng 70% và 40% là mức lọc dữ liệu thử nghiệm, "
                         "không phải tiêu chuẩn chấm điểm kỹ thuật. "
-                        "Các nhận xét dựa trên khung xương 2D."
+                        "Ngưỡng 170° dùng để nhận diện dấu hiệu khuỵu gối "
+                        "cũng chỉ là ngưỡng thử nghiệm, chưa phải tiêu chuẩn "
+                        "do giáo viên quy định. Các phép đo dựa trên khung xương 2D."
                     )
+
+                    st.warning(
+                        "Chưa thể tự động kết luận toàn bộ tiêu chí 1: "
+                        "hệ thống chưa xác định được hướng nhìn của mắt, "
+                        "vị trí bóng và việc di chuyển đúng đến điểm rơi bóng."
+                    )
+
                 else:
-                    st.info("Chưa đủ dữ liệu để phân tích chuyển động cổ tay.")
+                    st.info(
+                        "Chưa đủ dữ liệu để phân tích tư thế chuẩn bị."
+                    )
                 # Thống kê chuyển động cổ tay trong toàn video
                 st.markdown("### 📊 Thống kê chuyển động cổ tay")
 
