@@ -640,7 +640,8 @@ def analyze(path, mode):
                                 "center": person["center"],
                                 "bbox": person["bbox"],
                                 "missing": 0,
-                                "previous_arm": None
+                                "previous_arm": None,
+                                "arm_history": []
                             }
                     # Lưu lại các ID đã xuất hiện
                     seen_ids.update(assigned.values())
