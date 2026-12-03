@@ -1357,33 +1357,79 @@ if video:
                                 f"{value * 100:.1f}%"
                                 if value is not None else "Chưa có dữ liệu"
                             )               
+                # Kiểm tra độ tin cậy nhận diện cánh tay
+                arm_confidence = item.get(
+                    "ti_le_nhan_dien_canh_tay", 0
+                )
+
                 if arm.get("trang_thai") == "Đủ dữ liệu đo":
-                    col1, col2, col3 = st.columns(3)
 
-                    with col1:
-                        st.metric(
-                            "Khoảng cách hai cổ tay",
-                            f"{arm['khoang_cach_hai_co_tay']} px"
+                    if arm_confidence >= 70:
+                        st.success(
+                            f"Độ tin cậy cánh tay: {arm_confidence}%. "
+                            "Có thể tiến hành phân tích."
                         )
 
-                    with col2:
-                        ratio = arm["ti_le_khoang_cach_co_tay_va_vai"]
-                        st.metric(
-                            "Tỉ lệ cổ tay/vai",
-                            ratio if ratio is not None else "Chưa đo được"
+                    elif arm_confidence >= 40:
+                        st.warning(
+                            f"Độ tin cậy cánh tay: {arm_confidence}%. "
+                            "Dữ liệu còn hạn chế, cần thận trọng khi đánh giá."
                         )
 
-                    with col3:
-                        st.metric(
-                            "Hai cổ tay cao hơn mũi",
-                            "Có" if arm["hai_co_tay_cao_hon_mui"] else "Không"
+                    else:
+                        st.error(
+                            f"Độ tin cậy cánh tay: {arm_confidence}%. "
+                            "Chưa đủ cơ sở để đánh giá kỹ thuật tay."
                         )
 
-                    st.write("**Kỹ thuật:**", arm.get("ky_thuat", "Chưa xác định"))
-                    st.info(arm.get("nhan_xet", "Chưa có nhận xét"))
+                    if arm_confidence >= 40:
+                        col1, col2, col3 = st.columns(3)
+
+                        with col1:
+                            st.metric(
+                                "Khoảng cách hai cổ tay",
+                                f"{arm['khoang_cach_hai_co_tay']} px"
+                            )
+
+                        with col2:
+                            ratio = arm.get(
+                                "ti_le_khoang_cach_co_tay_va_vai"
+                            )
+                            st.metric(
+                                "Tỉ lệ cổ tay/vai",
+                                ratio if ratio is not None else "Chưa đo được"
+                            )
+
+                        with col3:
+                            st.metric(
+                                "Hai cổ tay cao hơn mũi",
+                                "Có" if arm["hai_co_tay_cao_hon_mui"] else "Không"
+                            )
+
+                        if arm_confidence >= 70:
+                            st.write(
+                                "**Kỹ thuật:**",
+                                arm.get("ky_thuat", "Chưa xác định")
+                            )
+                            st.info(
+                                arm.get("nhan_xet", "Chưa có nhận xét")
+                            )
+                        else:
+                            st.info(
+                                "Chỉ hiển thị số đo tham khảo, "
+                                "chưa đưa ra kết luận kỹ thuật."
+                            )
+
+                    else:
+                        st.info(
+                            "Hãy thử video có góc quay rõ hơn "
+                            "để cải thiện khả năng nhận diện cánh tay."
+                        )
 
                 else:
-                    st.warning("Chưa đủ dữ liệu để phân tích cánh tay.")
+                    st.warning(
+                        "Chưa đủ dữ liệu để phân tích cánh tay."
+                    )
                 # Đánh giá tư thế chuẩn bị
                 st.markdown("### 🧍 Tư thế chuẩn bị")
 
@@ -1427,7 +1473,7 @@ if video:
                             "Vị trí hông tương đối",
                             f"{hip_position:.3f}" if hip_position is not None else "Chưa đo"
                         )
-                                  # Độ chênh lệch góc hai đầu gối
+                    # Độ chênh lệch góc hai đầu gối
                     knee_difference = ready.get("chenh_lech_goc_goi")
 
                     st.metric(
