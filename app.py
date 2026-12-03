@@ -1298,7 +1298,43 @@ if video:
 
                 item["ti_le_nhan_dien_canh_tay"] = round(
                     len(valid_arm) / len(player_items) * 100, 1
-                ) if player_items else 0                    
+                ) if player_items else 0
+                # Tính độ tin cậy riêng từng tay
+                left_valid = [
+                    x for x in player_items
+                    if all(
+                        x.get("arm_posture", {})
+                        .get("visibility", {})
+                        .get(key, 0) >= 0.3
+                        for key in [
+                            "vai_trai",
+                            "khuyu_tay_trai",
+                            "co_tay_trai"
+                        ]
+                    )
+                ]
+
+                right_valid = [
+                    x for x in player_items
+                    if all(
+                        x.get("arm_posture", {})
+                        .get("visibility", {})
+                        .get(key, 0) >= 0.3
+                        for key in [
+                            "vai_phai",
+                            "khuyu_tay_phai",
+                            "co_tay_phai"
+                        ]
+                    )
+                ]
+
+                item["ti_le_tay_trai"] = round(
+                    len(left_valid) / len(player_items) * 100, 1
+                ) if player_items else 0
+
+                item["ti_le_tay_phai"] = round(
+                    len(right_valid) / len(player_items) * 100, 1
+                ) if player_items else 0                
                 # Thống kê số khung hình
                 item["so_khung_hinh_hop_le"] = len(valid_ready)
                 item["tong_so_khung_hinh"] = len(player_items)
@@ -1330,6 +1366,19 @@ if video:
                 arm = item.get("arm_posture", {})
                 st.metric(
                     "Tỉ lệ nhận diện cánh tay",
+                col1, col2 = st.columns(2)
+
+                with col1:
+                    st.metric(
+                        "Độ tin cậy tay trái",
+                        f"{item.get('ti_le_tay_trai', 0)}%"
+                    )
+
+                with col2:
+                    st.metric(
+                        "Độ tin cậy tay phải",
+                        f"{item.get('ti_le_tay_phai', 0)}%"
+                    )                    
                     f"{item.get('ti_le_nhan_dien_canh_tay', 0)}%"
                 )
                 visibility = arm.get("visibility_trung_binh", {})
