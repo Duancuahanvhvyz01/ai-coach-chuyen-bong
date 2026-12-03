@@ -1919,6 +1919,25 @@ if video:
 
                 with col2:
                     st.markdown("**✋ Cổ tay phải**")
+
+                    raises, lowers = count_arm_movements(
+                        history, "right_y"
+                    )
+
+                    st.metric("Số lần nâng lên", raises)
+                    st.metric("Số lần hạ xuống", lowers)
+
+                # Lọc dữ liệu riêng từng cổ tay
+                left_history = [
+                    x for x in history
+                    if x.get("left_y") is not None
+                ]
+
+                right_history = [
+                    x for x in history
+                    if x.get("right_y") is not None
+                ]
+
                 # Biểu đồ chuyển động hai cổ tay theo thời gian
                 if left_history or right_history:
                     st.markdown("### 📈 Biểu đồ chuyển động cổ tay")
@@ -1943,13 +1962,9 @@ if video:
 
                     st.caption(
                         "Biểu đồ thể hiện sự thay đổi tọa độ cổ tay "
-                        "theo thời gian. Hai đường biểu diễn hai tay riêng biệt."
-                    )
-                else:
-                    st.info("Chưa đủ dữ liệu để vẽ biểu đồ.")
-                    raises, lowers = count_arm_movements(
-                        history, "right_y"
+                        "theo thời gian. Hai đường biểu diễn hai tay riêng biệt. "
+                        "Tọa độ Y tăng theo hướng xuống dưới."
                     )
 
-                    st.metric("Số lần nâng lên", raises)
-                    st.metric("Số lần hạ xuống", lowers)                    
+                else:
+                    st.info("Chưa đủ dữ liệu để vẽ biểu đồ.")
