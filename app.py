@@ -655,6 +655,7 @@ def analyze(path, mode):
                             center_movement_pixels = None
                             center_movement_shoulder_ratio = None
                             movement_measurement_reason = "Chưa có dữ liệu dịch chuyển"
+                            movement_measurement_reason = "Chưa có dữ liệu dịch chuyển"
                             if old_missing <= 1 and old_center is not None:
                                 dx = new_center[0] - old_center[0]
                                 dy = new_center[1] - old_center[1]
