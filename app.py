@@ -1505,7 +1505,7 @@ if video:
                 arm = item.get("arm_posture", {})
 
                 st.metric(
-                    "Tỉ lệ nhận diện cánh tay",
+                    "Tỉ lệ nhận diện đồng thời hai tay",
                     f"{item.get('ti_le_nhan_dien_canh_tay', 0)}%"
                 )
 
