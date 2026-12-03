@@ -242,11 +242,6 @@ def analyze_arm_posture(points, width, height):
     right_wrist = points[16]
     nose = points[0]
 
-    required_points = [
-        left_shoulder, right_shoulder,
-        left_elbow, right_elbow,
-        left_wrist, right_wrist, nose
-    ]
     visibility_data = {
         "vai_trai": round(left_shoulder.visibility, 2),
         "vai_phai": round(right_shoulder.visibility, 2),
@@ -256,11 +251,7 @@ def analyze_arm_posture(points, width, height):
         "co_tay_phai": round(right_wrist.visibility, 2),
         "mui": round(nose.visibility, 2)
     }
-    if min(p.visibility for p in required_points) < 0.3:
-        return {
-            "trang_thai": "Chưa đủ dữ liệu",
-            "visibility": visibility_data
-        }
+
     def distance(a, b):
         return round(
             float(np.sqrt(
@@ -270,28 +261,97 @@ def analyze_arm_posture(points, width, height):
             1
         )
 
-    shoulder_width = distance(left_shoulder, right_shoulder)
-    wrist_distance = distance(left_wrist, right_wrist)
+    # Kiểm tra riêng từng tay
+    left_valid = all(
+        p.visibility >= 0.3
+        for p in [left_shoulder, left_elbow, left_wrist]
+    )
 
-    return {
-        "trang_thai": "Đủ dữ liệu đo",
-        "visibility": visibility_data,        
-        "khoang_cach_hai_co_tay": wrist_distance,
-        "ti_le_khoang_cach_co_tay_va_vai": (
-            round(wrist_distance / shoulder_width, 2)
-            if shoulder_width > 0 else None
-        ),
-        "co_tay_trai_cao_hon_vai": left_wrist.y < left_shoulder.y,
-        "co_tay_phai_cao_hon_vai": right_wrist.y < right_shoulder.y,
-"vi_tri_co_tay": {
-    "co_tay_trai_y": round(left_wrist.y, 3),
-    "co_tay_phai_y": round(right_wrist.y, 3),
-    "mui_y": round(nose.y, 3)
-},
-"hai_co_tay_cao_hon_mui": (
-    left_wrist.y < nose.y and right_wrist.y < nose.y
-)
+    right_valid = all(
+        p.visibility >= 0.3
+        for p in [right_shoulder, right_elbow, right_wrist]
+    )
+
+    left_data = {
+        "trang_thai": "Đủ dữ liệu đo" if left_valid else "Chưa đủ dữ liệu"
     }
+
+    right_data = {
+        "trang_thai": "Đủ dữ liệu đo" if right_valid else "Chưa đủ dữ liệu"
+    }
+
+    if left_valid:
+        left_data.update({
+            "co_tay_cao_hon_vai": (
+                left_wrist.y < left_shoulder.y
+            ),
+            "khoang_cach_vai_co_tay": distance(
+                left_shoulder, left_wrist
+            ),
+            "co_tay_y": round(left_wrist.y, 3)
+        })
+
+    if right_valid:
+        right_data.update({
+            "co_tay_cao_hon_vai": (
+                right_wrist.y < right_shoulder.y
+            ),
+            "khoang_cach_vai_co_tay": distance(
+                right_shoulder, right_wrist
+            ),
+            "co_tay_y": round(right_wrist.y, 3)
+        })
+
+    result = {
+        "trang_thai": (
+            "Đủ dữ liệu đo"
+            if left_valid and right_valid
+            else "Đủ dữ liệu một phần"
+            if left_valid or right_valid
+            else "Chưa đủ dữ liệu"
+        ),
+        "visibility": visibility_data,
+        "tay_trai": left_data,
+        "tay_phai": right_data
+    }
+
+    # Chỉ tính số đo hai tay khi cả hai bên đều đủ dữ liệu
+    if left_valid and right_valid:
+        shoulder_width = distance(
+            left_shoulder, right_shoulder
+        )
+
+        wrist_distance = distance(
+            left_wrist, right_wrist
+        )
+
+        result.update({
+            "khoang_cach_hai_co_tay": wrist_distance,
+            "ti_le_khoang_cach_co_tay_va_vai": (
+                round(wrist_distance / shoulder_width, 2)
+                if shoulder_width > 0 else None
+            )
+        })
+
+    # Chỉ so sánh với mũi khi mũi và cả hai cổ tay đủ dữ liệu
+    if (
+        nose.visibility >= 0.3
+        and left_valid
+        and right_valid
+    ):
+        result.update({
+            "vi_tri_co_tay": {
+                "co_tay_trai_y": round(left_wrist.y, 3),
+                "co_tay_phai_y": round(right_wrist.y, 3),
+                "mui_y": round(nose.y, 3)
+            },
+            "hai_co_tay_cao_hon_mui": (
+                left_wrist.y < nose.y
+                and right_wrist.y < nose.y
+            )
+        })
+
+    return result
 def analyze(path, mode):
     get_model()
 
@@ -629,33 +689,73 @@ def analyze(path, mode):
                             "trang_thai": "Chưa đủ dữ liệu"
                         }
 
-                        if (
-                            arm_posture["trang_thai"] == "Đủ dữ liệu đo"
-                        ):
-                            current_arm = {
-                                "left_y": arm_posture["vi_tri_co_tay"]["co_tay_trai_y"],
-                                "right_y": arm_posture["vi_tri_co_tay"]["co_tay_phai_y"],
-                                "timestamp": round(frame_no / fps, 3)
-                            }
+                        left_arm = arm_posture.get("tay_trai", {})
+                        right_arm = arm_posture.get("tay_phai", {})
 
-                            # Lưu vị trí cổ tay vào lịch sử
+                        left_y = (
+                            left_arm.get("co_tay_y")
+                            if left_arm.get("trang_thai") == "Đủ dữ liệu đo"
+                            else None
+                        )
+
+                        right_y = (
+                            right_arm.get("co_tay_y")
+                            if right_arm.get("trang_thai") == "Đủ dữ liệu đo"
+                            else None
+                        )
+
+                        current_arm = {
+                            "left_y": left_y,
+                            "right_y": right_y,
+                            "timestamp": round(frame_no / fps, 3)
+                        }
+
+                        # Lưu lịch sử nếu ít nhất một tay có dữ liệu
+                        if left_y is not None or right_y is not None:
                             track["arm_history"].append(current_arm)
 
-                            if track["previous_arm"] is not None:
-                                previous = track["previous_arm"]
+                        previous = track.get("previous_arm")
 
-                                arm_movement = {
-                                    "trang_thai": "Đã phân tích",
-                                    "thay_doi_co_tay_trai": round(
-                                        previous["left_y"] - current_arm["left_y"], 4
-                                    ),
-                                    "thay_doi_co_tay_phai": round(
-                                        previous["right_y"] - current_arm["right_y"], 4
-                                    ),
-                                    "thoi_gian": current_arm["timestamp"]
-                                }
+                        if previous is None:
+                            previous = {
+                                "left_y": None,
+                                "right_y": None
+                            }
 
-                            track["previous_arm"] = current_arm
+                        movement_data = {}
+
+                        # Phân tích chuyển động cổ tay trái
+                        if left_y is not None:
+                            if previous.get("left_y") is not None:
+                                movement_data["thay_doi_co_tay_trai"] = round(
+                                    previous["left_y"] - left_y, 4
+                                )
+
+                        # Phân tích chuyển động cổ tay phải
+                        if right_y is not None:
+                            if previous.get("right_y") is not None:
+                                movement_data["thay_doi_co_tay_phai"] = round(
+                                    previous["right_y"] - right_y, 4
+                                )
+
+                        if movement_data:
+                            arm_movement = {
+                                "trang_thai": "Đã phân tích",
+                                **movement_data,
+                                "thoi_gian": current_arm["timestamp"]
+                            }
+
+                        # Cập nhật riêng dữ liệu gần nhất của từng tay
+                        track["previous_arm"] = {
+                            "left_y": (
+                                left_y if left_y is not None
+                                else previous.get("left_y")
+                            ),
+                            "right_y": (
+                                right_y if right_y is not None
+                                else previous.get("right_y")
+                            )
+                        }
                         if mode == "Chuyền bóng thấp tay":
                             arm_posture["ky_thuat"] = "Chuyền bóng thấp tay"
                             arm_posture["nhan_xet"] = (
@@ -1219,122 +1319,160 @@ if video:
 
                     item["ready_posture"] = ready_summary
                 # Tổng hợp dữ liệu cánh tay
+                # Lọc dữ liệu từng tay độc lập
+                valid_left_arm = [
+                    x["arm_posture"]["tay_trai"]
+                    for x in player_items
+                    if x.get("arm_posture", {})
+                    .get("tay_trai", {})
+                    .get("trang_thai") == "Đủ dữ liệu đo"
+                ]
+
+                valid_right_arm = [
+                    x["arm_posture"]["tay_phai"]
+                    for x in player_items
+                    if x.get("arm_posture", {})
+                    .get("tay_phai", {})
+                    .get("trang_thai") == "Đủ dữ liệu đo"
+                ]
+
+                # Chỉ lấy khung hình có đủ dữ liệu cả hai tay
                 valid_arm = [
                     x["arm_posture"]
                     for x in player_items
-                    if x.get("arm_posture", {}).get("trang_thai")
-                    == "Đủ dữ liệu đo"
+                    if (
+                        x.get("arm_posture", {})
+                        .get("tay_trai", {})
+                        .get("trang_thai") == "Đủ dữ liệu đo"
+                        and
+                        x.get("arm_posture", {})
+                        .get("tay_phai", {})
+                        .get("trang_thai") == "Đủ dữ liệu đo"
+                    )
                 ]
 
-                if valid_arm:
-                    arm_summary = dict(valid_arm[-1])
-                    # Tổng hợp độ tin cậy từng điểm khung xương
-                    visibility_summary = {}
+                # Tổng hợp độ tin cậy từng điểm khung xương
+                visibility_summary = {}
 
-                    for key in [
-                        "vai_trai",
-                        "vai_phai",
-                        "khuyu_tay_trai",
-                        "khuyu_tay_phai",
-                        "co_tay_trai",
-                        "co_tay_phai"
-                    ]:
-                        values = [
-                            x["arm_posture"]["visibility"][key]
-                            for x in player_items
-                            if "visibility" in x.get("arm_posture", {})
+                for key in [
+                    "vai_trai",
+                    "vai_phai",
+                    "khuyu_tay_trai",
+                    "khuyu_tay_phai",
+                    "co_tay_trai",
+                    "co_tay_phai"
+                ]:
+                    values = [
+                        x["arm_posture"]["visibility"][key]
+                        for x in player_items
+                        if (
+                            "visibility" in x.get("arm_posture", {})
                             and key in x["arm_posture"]["visibility"]
-                        ]
-
-                        visibility_summary[key] = (
-                            round(statistics.mean(values), 3)
-                            if values else None
                         )
+                    ]
 
-                    arm_summary["visibility_trung_binh"] = visibility_summary
-                    for key in [
-                        "khoang_cach_hai_co_tay",
-                        "ti_le_khoang_cach_co_tay_va_vai"
-                    ]:
-                        values = [
-                            x.get(key)
-                            for x in valid_arm
-                            if isinstance(x.get(key), (int, float))
-                        ]
+                    visibility_summary[key] = (
+                        round(statistics.mean(values), 3)
+                        if values else None
+                    )
 
-                        arm_summary[key] = (
-                            round(statistics.median(values), 2)
-                            if values else None
+                # Hàm tổng hợp dữ liệu của một tay
+                def summarize_arm_side(valid_data):
+                    result = {
+                        "trang_thai": (
+                            "Đủ dữ liệu đo"
+                            if valid_data else "Chưa đủ dữ liệu"
                         )
+                    }
 
                     for key in [
-                        "co_tay_trai_cao_hon_vai",
-                        "co_tay_phai_cao_hon_vai",
-                        "hai_co_tay_cao_hon_mui"
+                        "khoang_cach_vai_co_tay",
+                        "co_tay_y"
                     ]:
                         values = [
                             x[key]
-                            for x in valid_arm
-                            if isinstance(x.get(key), bool)
+                            for x in valid_data
+                            if isinstance(x.get(key), (int, float))
                         ]
 
-                        if key == "hai_co_tay_cao_hon_mui":
-                            arm_summary[key] = (
-                                any(values) if values else None
-                            )
-                        else:
-                            arm_summary[key] = (
-                                sum(values) > len(values) / 2
-                                if values else None
-                            )
-                    arm_summary["trang_thai"] = "Đủ dữ liệu đo"
-                    item["arm_posture"] = arm_summary
+                        result[key] = (
+                            round(statistics.median(values), 3)
+                            if values else None
+                        )
 
-                else:
-                    item["arm_posture"] = {
-                        "trang_thai": "Chưa đủ dữ liệu"
-                    }
+                    values = [
+                        x["co_tay_cao_hon_vai"]
+                        for x in valid_data
+                        if isinstance(
+                            x.get("co_tay_cao_hon_vai"), bool
+                        )
+                    ]
+
+                    result["co_tay_cao_hon_vai"] = (
+                        sum(values) > len(values) / 2
+                        if values else None
+                    )
+
+                    return result
+
+                arm_summary = {
+                    "trang_thai": (
+                        "Đủ dữ liệu đo"
+                        if valid_arm
+                        else "Đủ dữ liệu một phần"
+                        if valid_left_arm or valid_right_arm
+                        else "Chưa đủ dữ liệu"
+                    ),
+                    "visibility_trung_binh": visibility_summary,
+                    "tay_trai": summarize_arm_side(valid_left_arm),
+                    "tay_phai": summarize_arm_side(valid_right_arm)
+                }
+
+                # Tổng hợp số đo khi cả hai tay cùng đủ dữ liệu
+                for key in [
+                    "khoang_cach_hai_co_tay",
+                    "ti_le_khoang_cach_co_tay_va_vai"
+                ]:
+                    values = [
+                        x[key]
+                        for x in valid_arm
+                        if isinstance(x.get(key), (int, float))
+                    ]
+
+                    arm_summary[key] = (
+                        round(statistics.median(values), 2)
+                        if values else None
+                    )
+
+                # Tổng hợp vị trí hai cổ tay so với mũi
+                values = [
+                    x["hai_co_tay_cao_hon_mui"]
+                    for x in valid_arm
+                    if isinstance(
+                        x.get("hai_co_tay_cao_hon_mui"), bool
+                    )
+                ]
+
+                arm_summary["hai_co_tay_cao_hon_mui"] = (
+                    sum(values) > len(values) / 2
+                    if values else None
+                )
+
+                item["arm_posture"] = arm_summary
+
                 item["so_khung_hinh_canh_tay_hop_le"] = len(valid_arm)
 
                 item["ti_le_nhan_dien_canh_tay"] = round(
                     len(valid_arm) / len(player_items) * 100, 1
                 ) if player_items else 0
-                # Tính độ tin cậy riêng từng tay
-                left_valid = [
-                    x for x in player_items
-                    if all(
-                        x.get("arm_posture", {})
-                        .get("visibility", {})
-                        .get(key, 0) >= 0.3
-                        for key in [
-                            "vai_trai",
-                            "khuyu_tay_trai",
-                            "co_tay_trai"
-                        ]
-                    )
-                ]
-
-                right_valid = [
-                    x for x in player_items
-                    if all(
-                        x.get("arm_posture", {})
-                        .get("visibility", {})
-                        .get(key, 0) >= 0.3
-                        for key in [
-                            "vai_phai",
-                            "khuyu_tay_phai",
-                            "co_tay_phai"
-                        ]
-                    )
-                ]
 
                 item["ti_le_tay_trai"] = round(
-                    len(left_valid) / len(player_items) * 100, 1
+                    len(valid_left_arm) / len(player_items) * 100, 1
                 ) if player_items else 0
 
                 item["ti_le_tay_phai"] = round(
-                    len(right_valid) / len(player_items) * 100, 1
-                ) if player_items else 0                
+                    len(valid_right_arm) / len(player_items) * 100, 1
+                ) if player_items else 0
                 # Thống kê số khung hình
                 item["so_khung_hinh_hop_le"] = len(valid_ready)
                 item["tong_so_khung_hinh"] = len(player_items)
@@ -1407,79 +1545,149 @@ if video:
                                 f"{value * 100:.1f}%"
                                 if value is not None else "Chưa có dữ liệu"
                             )               
-                # Kiểm tra độ tin cậy nhận diện cánh tay
-                arm_confidence = item.get(
-                    "ti_le_nhan_dien_canh_tay", 0
-                )
+                # Đánh giá riêng độ tin cậy từng tay
+                left_arm = arm.get("tay_trai", {})
+                right_arm = arm.get("tay_phai", {})
 
-                if arm.get("trang_thai") == "Đủ dữ liệu đo":
+                col1, col2 = st.columns(2)
 
-                    if arm_confidence >= 70:
+                with col1:
+                    st.markdown("### ✋ Tay trái")
+                    left_confidence = item.get(
+                        "ti_le_tay_trai", 0
+                    )
+
+                    if left_confidence >= 70:
                         st.success(
-                            f"Độ tin cậy cánh tay: {arm_confidence}%. "
-                            "Có thể tiến hành phân tích."
+                            f"Độ tin cậy: {left_confidence}%"
                         )
-
-                    elif arm_confidence >= 40:
+                    elif left_confidence >= 40:
                         st.warning(
-                            f"Độ tin cậy cánh tay: {arm_confidence}%. "
-                            "Dữ liệu còn hạn chế, cần thận trọng khi đánh giá."
+                            f"Độ tin cậy: {left_confidence}%"
                         )
-
                     else:
                         st.error(
-                            f"Độ tin cậy cánh tay: {arm_confidence}%. "
-                            "Chưa đủ cơ sở để đánh giá kỹ thuật tay."
+                            f"Độ tin cậy: {left_confidence}%"
                         )
 
-                    if arm_confidence >= 40:
-                        col1, col2, col3 = st.columns(3)
+                    if left_arm.get("trang_thai") == "Đủ dữ liệu đo":
+                        distance_left = left_arm.get(
+                            "khoang_cach_vai_co_tay"
+                        )
+                        wrist_left = left_arm.get(
+                            "co_tay_cao_hon_vai"
+                        )
 
-                        with col1:
-                            st.metric(
-                                "Khoảng cách hai cổ tay",
-                                f"{arm['khoang_cach_hai_co_tay']} px"
-                            )
+                        st.metric(
+                            "Khoảng cách vai - cổ tay",
+                            f"{distance_left} px"
+                            if distance_left is not None
+                            else "Chưa đo được"
+                        )
 
-                        with col2:
-                            ratio = arm.get(
-                                "ti_le_khoang_cach_co_tay_va_vai"
-                            )
-                            st.metric(
-                                "Tỉ lệ cổ tay/vai",
-                                ratio if ratio is not None else "Chưa đo được"
-                            )
-
-                        with col3:
-                            st.metric(
-                                "Hai cổ tay cao hơn mũi",
-                                "Có" if arm["hai_co_tay_cao_hon_mui"] else "Không"
-                            )
-
-                        if arm_confidence >= 70:
-                            st.write(
-                                "**Kỹ thuật:**",
-                                arm.get("ky_thuat", "Chưa xác định")
-                            )
-                            st.info(
-                                arm.get("nhan_xet", "Chưa có nhận xét")
-                            )
-                        else:
-                            st.info(
-                                "Chỉ hiển thị số đo tham khảo, "
-                                "chưa đưa ra kết luận kỹ thuật."
-                            )
-
+                        st.metric(
+                            "Cổ tay cao hơn vai",
+                            "Có" if wrist_left else "Không"
+                            if wrist_left is not None
+                            else "Chưa xác định"
+                        )
                     else:
-                        st.info(
-                            "Hãy thử video có góc quay rõ hơn "
-                            "để cải thiện khả năng nhận diện cánh tay."
+                        st.info("Tay trái chưa đủ dữ liệu đo.")
+
+                with col2:
+                    st.markdown("### ✋ Tay phải")
+                    right_confidence = item.get(
+                        "ti_le_tay_phai", 0
+                    )
+
+                    if right_confidence >= 70:
+                        st.success(
+                            f"Độ tin cậy: {right_confidence}%"
+                        )
+                    elif right_confidence >= 40:
+                        st.warning(
+                            f"Độ tin cậy: {right_confidence}%"
+                        )
+                    else:
+                        st.error(
+                            f"Độ tin cậy: {right_confidence}%"
                         )
 
+                    if right_arm.get("trang_thai") == "Đủ dữ liệu đo":
+                        distance_right = right_arm.get(
+                            "khoang_cach_vai_co_tay"
+                        )
+                        wrist_right = right_arm.get(
+                            "co_tay_cao_hon_vai"
+                        )
+
+                        st.metric(
+                            "Khoảng cách vai - cổ tay",
+                            f"{distance_right} px"
+                            if distance_right is not None
+                            else "Chưa đo được"
+                        )
+
+                        st.metric(
+                            "Cổ tay cao hơn vai",
+                            (
+                                "Có" if wrist_right else "Không"
+                            )
+                            if wrist_right is not None
+                            else "Chưa xác định"
+                        )
+                    else:
+                        st.info("Tay phải chưa đủ dữ liệu đo.")
+
+                # Số đo cần dữ liệu đồng thời từ cả hai tay
+                if arm.get("trang_thai") == "Đủ dữ liệu đo":
+                    st.markdown("### 📏 Số đo kết hợp hai tay")
+
+                    col1, col2, col3 = st.columns(3)
+
+                    with col1:
+                        distance_both = arm.get(
+                            "khoang_cach_hai_co_tay"
+                        )
+                        st.metric(
+                            "Khoảng cách hai cổ tay",
+                            f"{distance_both} px"
+                            if distance_both is not None
+                            else "Chưa đo được"
+                        )
+
+                    with col2:
+                        ratio = arm.get(
+                            "ti_le_khoang_cach_co_tay_va_vai"
+                        )
+                        st.metric(
+                            "Tỉ lệ cổ tay/vai",
+                            ratio if ratio is not None
+                            else "Chưa đo được"
+                        )
+
+                    with col3:
+                        both_above = arm.get(
+                            "hai_co_tay_cao_hon_mui"
+                        )
+                        st.metric(
+                            "Hai cổ tay cao hơn mũi",
+                            (
+                                "Có" if both_above else "Không"
+                            )
+                            if both_above is not None
+                            else "Chưa xác định"
+                        )
                 else:
-                    st.warning(
-                        "Chưa đủ dữ liệu để phân tích cánh tay."
+                    st.info(
+                        "Chưa có đủ dữ liệu đồng thời từ hai tay "
+                        "để tính các số đo kết hợp."
                     )
+
+                st.caption(
+                    "Các số đo trên phản ánh vị trí khớp trong hình ảnh, "
+                    "không thay thế việc đánh giá đầy đủ kỹ thuật bóng chuyền."
+                )
                 # Đánh giá tư thế chuẩn bị
                 st.markdown("### 🧍 Tư thế chuẩn bị")
 
@@ -1618,79 +1826,95 @@ if video:
 
                 history = item.get("arm_history", [])
 
-                if len(history) >= 2:
-                    left_values = [x["left_y"] for x in history]
-                    right_values = [x["right_y"] for x in history]
-                    times = [x["timestamp"] for x in history]
+                def count_arm_movements(values):
+                    raises = 0
+                    lowers = 0
+                    direction = 0
+                    threshold = 0.015
 
-                    def count_arm_movements(values):
-                        raises = 0
-                        lowers = 0
-                        direction = 0
-                        threshold = 0.015
+                    for previous, current in zip(values, values[1:]):
+                        change = previous - current
 
-                        for previous, current in zip(values, values[1:]):
-                            change = previous - current
+                        if change >= threshold:
+                            new_direction = 1
+                        elif change <= -threshold:
+                            new_direction = -1
+                        else:
+                            continue
 
-                            if change >= threshold:
-                                new_direction = 1
-                            elif change <= -threshold:
-                                new_direction = -1
+                        if new_direction != direction:
+                            if new_direction == 1:
+                                raises += 1
                             else:
-                                continue
+                                lowers += 1
 
-                            if new_direction != direction:
-                                if new_direction == 1:
-                                    raises += 1
-                                else:
-                                    lowers += 1
+                            direction = new_direction
 
-                                direction = new_direction
+                    return raises, lowers
 
-                        return raises, lowers
+                # Lọc dữ liệu riêng từng cổ tay
+                left_history = [
+                    x for x in history
+                    if x.get("left_y") is not None
+                ]
 
-                    left_raises, left_lowers = count_arm_movements(left_values)
-                    right_raises, right_lowers = count_arm_movements(right_values)
+                right_history = [
+                    x for x in history
+                    if x.get("right_y") is not None
+                ]
 
-                    col1, col2 = st.columns(2)
+                left_values = [x["left_y"] for x in left_history]
+                right_values = [x["right_y"] for x in right_history]
 
-                    with col1:
-                        st.markdown("**Cổ tay trái**")
-                        st.metric("Số lần nâng lên", left_raises)
-                        st.metric("Số lần hạ xuống", left_lowers)
+                col1, col2 = st.columns(2)
 
-                    with col2:
-                        st.markdown("**Cổ tay phải**")
-                        st.metric("Số lần nâng lên", right_raises)
-                        st.metric("Số lần hạ xuống", right_lowers)
+                with col1:
+                    st.markdown("**✋ Cổ tay trái**")
 
-                    st.markdown("**Biên độ chuyển động**")
+                    if len(left_values) >= 2:
+                        raises, lowers = count_arm_movements(left_values)
 
-                    col1, col2 = st.columns(2)
-
-                    with col1:
+                        st.metric("Số lần nâng lên", raises)
+                        st.metric("Số lần hạ xuống", lowers)
                         st.metric(
-                            "Biên độ cổ tay trái",
+                            "Biên độ chuyển động",
                             f"{max(left_values) - min(left_values):.4f}"
                         )
+                        st.caption(
+                            f"Số khung hình có dữ liệu: {len(left_values)}"
+                        )
+                    else:
+                        st.info("Chưa đủ dữ liệu cổ tay trái.")
 
-                    with col2:
+                with col2:
+                    st.markdown("**✋ Cổ tay phải**")
+
+                    if len(right_values) >= 2:
+                        raises, lowers = count_arm_movements(right_values)
+
+                        st.metric("Số lần nâng lên", raises)
+                        st.metric("Số lần hạ xuống", lowers)
                         st.metric(
-                            "Biên độ cổ tay phải",
+                            "Biên độ chuyển động",
                             f"{max(right_values) - min(right_values):.4f}"
                         )
+                        st.caption(
+                            f"Số khung hình có dữ liệu: {len(right_values)}"
+                        )
+                    else:
+                        st.info("Chưa đủ dữ liệu cổ tay phải.")
 
-                    st.markdown("**Biểu đồ chuyển động theo thời gian**")
+                # Biểu đồ chuyển động
+                if left_values or right_values:
+                    st.markdown("**📈 Biểu đồ chuyển động theo thời gian**")
 
                     chart_data = [
                         {
-                            "Thời gian (giây)": t,
-                            "Cổ tay trái": left,
-                            "Cổ tay phải": right
+                            "Thời gian (giây)": x.get("timestamp"),
+                            "Cổ tay trái": x.get("left_y"),
+                            "Cổ tay phải": x.get("right_y")
                         }
-                        for t, left, right in zip(
-                            times, left_values, right_values
-                        )
+                        for x in history
                     ]
 
                     st.line_chart(
@@ -1700,14 +1924,13 @@ if video:
                     )
 
                     st.caption(
-                        "Lưu ý: Tọa độ nhỏ hơn tương ứng với cổ tay nằm cao hơn "
+                        "Tọa độ nhỏ hơn tương ứng với cổ tay nằm cao hơn "
                         "trong hình ảnh. Ngưỡng thống kê là 0.015."
                     )
-
                 else:
                     st.info(
-                        "Chưa đủ dữ liệu lịch sử để thống kê chuyển động cổ tay."
-                    )                    
+                        "Chưa có dữ liệu lịch sử chuyển động cổ tay."
+                    )
         else:
             st.warning("Chưa có dữ liệu phân tích.")
         if result["detected"] == 0:
