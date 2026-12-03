@@ -654,7 +654,7 @@ def analyze(path, mode):
                             center_movement = None
                             center_movement_pixels = None
                             center_movement_shoulder_ratio = None
-
+                            movement_measurement_reason = "Chưa có dữ liệu dịch chuyển"
                             if old_missing <= 1 and old_center is not None:
                                 dx = new_center[0] - old_center[0]
                                 dy = new_center[1] - old_center[1]
@@ -681,9 +681,14 @@ def analyze(path, mode):
                                 right_shoulder = person["points"][12]
 
                                 if (
-                                    left_shoulder.visibility >= 0.3
-                                    and right_shoulder.visibility >= 0.3
+                                    left_shoulder.visibility < 0.3
+                                    or right_shoulder.visibility < 0.3
                                 ):
+                                    movement_measurement_reason = (
+                                        "Độ tin cậy hai vai không đủ"
+                                    )
+
+                                else:
                                     dx_shoulder = (
                                         left_shoulder.x - right_shoulder.x
                                     ) * width
@@ -695,16 +700,22 @@ def analyze(path, mode):
                                     shoulder_width_pixels = (
                                         dx_shoulder ** 2 + dy_shoulder ** 2
                                     ) ** 0.5
-                                    # Chỉ tính khi chiều rộng vai đủ lớn
+
                                     min_shoulder_width = width * 0.02
 
-                                    if (
-                                        shoulder_width_pixels >= min_shoulder_width
-                                        and center_movement_pixels is not None
-                                    ):
+                                    if shoulder_width_pixels < min_shoulder_width:
+                                        movement_measurement_reason = (
+                                            "Chiều rộng vai quá nhỏ"
+                                        )
+
+                                    elif center_movement_pixels is not None:
                                         center_movement_shoulder_ratio = round(
-                                            center_movement_pixels / shoulder_width_pixels,
+                                            center_movement_pixels
+                                            / shoulder_width_pixels,
                                             4
+                                        )
+                                        movement_measurement_reason = (
+                                            "Hợp lệ"
                                         )
                             tracks[track_id]["previous_center"] = old_center
                             tracks[track_id]["center_movement"] = center_movement
@@ -970,16 +981,16 @@ def analyze(path, mode):
                             "movement_change": movement_change,
                             "center_movement": tracks[track_id].get(
                                 "center_movement"
-                            ), 
-                            "center_movement_pixels": tracks[track_id].get(
-                                "center_movement_pixels"
                             ),
                             "center_movement_pixels": tracks[track_id].get(
                                 "center_movement_pixels"
                             ),
                             "center_movement_shoulder_ratio": tracks[track_id].get(
                                 "center_movement_shoulder_ratio"
-                            ),                            
+                            ),
+                            "movement_measurement_reason": (
+                                movement_measurement_reason
+                            ),
                             "arm_movement": arm_movement,
                             "arm_posture": arm_posture,
                             "landmarks": landmarks,
@@ -1474,6 +1485,17 @@ if video:
                     ),
 
                     "so_lan_do_theo_vai": len(movement_shoulder_ratios),
+                    "so_lan_do_thieu_do_tin_cay_vai": sum(
+                        1 for x in player_items
+                        if x.get("movement_measurement_reason")
+                        == "Độ tin cậy hai vai không đủ"
+                    ),
+
+                    "so_lan_do_vai_qua_nho": sum(
+                        1 for x in player_items
+                        if x.get("movement_measurement_reason")
+                        == "Chiều rộng vai quá nhỏ"
+                    ),                    
                      "so_lan_do_bi_loai": (
                         max(0, len(movement_pixels) - len(movement_shoulder_ratios))
                     ),
@@ -2156,6 +2178,23 @@ if video:
                         st.metric(
                             "Tỷ lệ hợp lệ",
                             f"{movement.get('ti_le_do_hop_le', 0)}%"
+                        ) 
+                    col1, col2 = st.columns(2)
+
+                    with col1:
+                        st.metric(
+                            "Không đủ độ tin cậy vai",
+                            movement.get(
+                                "so_lan_do_thieu_do_tin_cay_vai", 0
+                            )
+                        )
+
+                    with col2:
+                        st.metric(
+                            "Chiều rộng vai quá nhỏ",
+                            movement.get(
+                                "so_lan_do_vai_qua_nho", 0
+                            )
                         )                        
                     st.caption(
                         "Các số đo thể hiện sự thay đổi vị trí tâm cơ thể "
