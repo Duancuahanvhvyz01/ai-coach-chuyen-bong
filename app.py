@@ -694,7 +694,13 @@ def analyze(path, mode):
                                         ) ** 2
                                     ) ** 0.5 * width
 
-                                    if shoulder_width_pixels > 0:
+                                    # Chỉ tính khi chiều rộng vai đủ lớn
+                                    min_shoulder_width = width * 0.02
+
+                                    if (
+                                        shoulder_width_pixels >= min_shoulder_width
+                                        and center_movement_pixels is not None
+                                    ):
                                         center_movement_shoulder_ratio = round(
                                             center_movement_pixels / shoulder_width_pixels,
                                             4
@@ -1467,6 +1473,18 @@ if video:
                     ),
 
                     "so_lan_do_theo_vai": len(movement_shoulder_ratios),
+                     "so_lan_do_bi_loai": (
+                        max(0, len(movement_pixels) - len(movement_shoulder_ratios))
+                    ),
+
+                    "ti_le_do_hop_le": (
+                        round(
+                            len(movement_shoulder_ratios)
+                            / len(movement_pixels) * 100,
+                            2
+                        )
+                        if movement_pixels else 0
+                    ),                   
 
                     "trung_binh_theo_vai": (
                         round(statistics.mean(movement_shoulder_ratios), 4)
@@ -2117,6 +2135,27 @@ if video:
                             if max_ratio is not None
                             else "Chưa đo được"
                         )
+                    st.markdown("**🔎 Kiểm tra chất lượng phép đo**")
+
+                    col1, col2, col3 = st.columns(3)
+
+                    with col1:
+                        st.metric(
+                            "Số lần đo hợp lệ",
+                            movement.get("so_lan_do_theo_vai", 0)
+                        )
+
+                    with col2:
+                        st.metric(
+                            "Số lần không có tỉ lệ hợp lệ",
+                            movement.get("so_lan_do_bi_loai", 0)
+                        )
+
+                    with col3:
+                        st.metric(
+                            "Tỷ lệ hợp lệ",
+                            f"{movement.get('ti_le_do_hop_le', 0)}%"
+                        )                        
                     st.caption(
                         "Các số đo thể hiện sự thay đổi vị trí tâm cơ thể "
                         "giữa hai khung hình phân tích liên tiếp. "
