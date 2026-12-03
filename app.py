@@ -654,7 +654,7 @@ def analyze(path, mode):
                             center_movement = None
                             center_movement_pixels = None
 
-                            if old_missing == 0 and old_center is not None:
+                            if old_missing <= 1 and old_center is not None:
                                 dx = new_center[0] - old_center[0]
                                 dy = new_center[1] - old_center[1]
 
