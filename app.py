@@ -653,6 +653,7 @@ def analyze(path, mode):
                             # xuất hiện liên tục ở hai lần phân tích
                             center_movement = None
                             center_movement_pixels = None
+                            center_movement_shoulder_ratio = None
 
                             if old_missing <= 1 and old_center is not None:
                                 dx = new_center[0] - old_center[0]
@@ -675,12 +676,37 @@ def analyze(path, mode):
                                     ) ** 0.5,
                                     2
                                 )
+                                # Tính tỷ lệ dịch chuyển so với chiều rộng hai vai
+                                left_shoulder = person["points"][11]
+                                right_shoulder = person["points"][12]
 
+                                if (
+                                    left_shoulder.visibility >= 0.3
+                                    and right_shoulder.visibility >= 0.3
+                                ):
+                                    shoulder_width_pixels = (
+                                        (
+                                            left_shoulder.x - right_shoulder.x
+                                        ) ** 2
+                                        +
+                                        (
+                                            left_shoulder.y - right_shoulder.y
+                                        ) ** 2
+                                    ) ** 0.5 * width
+
+                                    if shoulder_width_pixels > 0:
+                                        center_movement_shoulder_ratio = round(
+                                            center_movement_pixels / shoulder_width_pixels,
+                                            4
+                                        )
                             tracks[track_id]["previous_center"] = old_center
                             tracks[track_id]["center_movement"] = center_movement
                             tracks[track_id]["center_movement_pixels"] = (
                                 center_movement_pixels
                             )
+                            tracks[track_id]["center_movement_shoulder_ratio"] = (
+                                center_movement_shoulder_ratio
+                            )                            
                             tracks[track_id]["center"] = new_center
                             tracks[track_id]["bbox"] = (
                                 people[person_idx]["bbox"]
@@ -940,6 +966,12 @@ def analyze(path, mode):
                             ), 
                             "center_movement_pixels": tracks[track_id].get(
                                 "center_movement_pixels"
+                            ),
+                            "center_movement_pixels": tracks[track_id].get(
+                                "center_movement_pixels"
+                            ),
+                            "center_movement_shoulder_ratio": tracks[track_id].get(
+                                "center_movement_shoulder_ratio"
                             ),                            
                             "arm_movement": arm_movement,
                             "arm_posture": arm_posture,
@@ -1402,6 +1434,14 @@ if video:
                         x.get("center_movement_pixels"), (int, float)
                     )
                 ]
+                movement_shoulder_ratios = [
+                    x["center_movement_shoulder_ratio"]
+                    for x in player_items
+                    if isinstance(
+                        x.get("center_movement_shoulder_ratio"),
+                        (int, float)
+                    )
+                ]                
 
                 item["movement_summary"] = {
                     "so_lan_do": len(movement_values),
@@ -1424,6 +1464,18 @@ if video:
                     "lon_nhat_pixel": (
                         round(max(movement_pixels), 2)
                         if movement_pixels else None
+                    ),
+
+                    "so_lan_do_theo_vai": len(movement_shoulder_ratios),
+
+                    "trung_binh_theo_vai": (
+                        round(statistics.mean(movement_shoulder_ratios), 4)
+                        if movement_shoulder_ratios else None
+                    ),
+
+                    "lon_nhat_theo_vai": (
+                        round(max(movement_shoulder_ratios), 4)
+                        if movement_shoulder_ratios else None
                     )
                 }
                 valid_ready = [
@@ -1994,6 +2046,7 @@ if video:
 
                     movement = item.get("movement_summary", {})
 
+                    # Thống kê dịch chuyển theo pixel
                     col1, col2, col3 = st.columns(3)
 
                     with col1:
@@ -2003,9 +2056,7 @@ if video:
                         )
 
                     with col2:
-                        average_movement = movement.get(
-                            "trung_binh_pixel"
-                        )
+                        average_movement = movement.get("trung_binh_pixel")
 
                         st.metric(
                             "Dịch chuyển trung bình",
@@ -2015,9 +2066,7 @@ if video:
                         )
 
                     with col3:
-                        max_movement = movement.get(
-                            "lon_nhat_pixel"
-                        )
+                        max_movement = movement.get("lon_nhat_pixel")
 
                         st.metric(
                             "Dịch chuyển lớn nhất",
@@ -2026,6 +2075,36 @@ if video:
                             else "Chưa đo được"
                         )
 
+                    # Thống kê dịch chuyển tương đối theo chiều rộng vai
+                    st.markdown("**📏 Dịch chuyển tương đối theo chiều rộng vai**")
+
+                    col1, col2, col3 = st.columns(3)
+
+                    with col1:
+                        st.metric(
+                            "Số lần đo",
+                            movement.get("so_lan_do_theo_vai", 0)
+                        )
+
+                    with col2:
+                        average_ratio = movement.get("trung_binh_theo_vai")
+
+                        st.metric(
+                            "Trung bình",
+                            f"{average_ratio} lần"
+                            if average_ratio is not None
+                            else "Chưa đo được"
+                        )
+
+                    with col3:
+                        max_ratio = movement.get("lon_nhat_theo_vai")
+
+                        st.metric(
+                            "Lớn nhất",
+                            f"{max_ratio} lần"
+                            if max_ratio is not None
+                            else "Chưa đo được"
+                        )
                     st.caption(
                         "Các số đo thể hiện sự thay đổi vị trí tâm cơ thể "
                         "giữa hai khung hình phân tích liên tiếp. "
