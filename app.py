@@ -14,6 +14,22 @@ from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 from PIL import Image, ImageDraw, ImageFont
 st.set_page_config(page_title="AI Coach", page_icon="🏐")
+st.subheader("🖼️ Ảnh mẫu tư thế chuẩn")
+
+reference_image = st.file_uploader(
+    "Tải ảnh mẫu tư thế chuẩn bị chuyền bóng",
+    type=["jpg", "jpeg", "png"],
+    key="reference_pose_image"
+)
+
+if reference_image is not None:
+    reference_image_data = Image.open(reference_image).convert("RGB")
+
+    st.image(
+        reference_image_data,
+        caption="Ảnh mẫu tư thế chuẩn bị",
+        use_container_width=True
+    )
 st.title("🏐 AI Coach - Hỗ trợ học sinh lớp 10 rèn luyện kỹ thuật chuyền bóng tại trường THPT Đoàn Văn Tố")
 
 MODEL = Path(__file__).parent / "pose_landmarker_lite.task"
