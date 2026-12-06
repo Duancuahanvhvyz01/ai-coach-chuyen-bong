@@ -2201,6 +2201,27 @@ if video:
                                 "càng gần ảnh mẫu. Đây không phải điểm "
                                 "chấm kỹ thuật chính thức."
                             )
+                            # Đánh giá độ rộng chân theo tiêu chí giáo viên
+                            stance_ratio = ready.get(
+                                "do_rong_chan_so_voi_vai"
+                            )
+
+                            st.markdown("#### 🤖 Đánh giá độ rộng chân")
+
+                            if stance_ratio is not None:
+                                if stance_ratio >= 1.0:
+                                    st.success(
+                                        "ĐẠT: Hai chân rộng bằng hoặc "
+                                        "rộng hơn vai."
+                                    )
+                                else:
+                                    st.warning(
+                                        "CHƯA ĐẠT: Hai chân hẹp hơn vai."
+                                    )
+                            else:
+                                st.info(
+                                    "Chưa đủ dữ liệu để đánh giá độ rộng chân."
+                                )                            
                         else:
                             st.warning(comparison["trang_thai"])
                     # Phân tích và đánh giá tư thế chuẩn bị
