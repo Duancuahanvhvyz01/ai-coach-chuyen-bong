@@ -120,7 +120,6 @@ def analyze_ready_posture(points, width, height):
         return {
             "trang_thai": "Chưa đủ dữ liệu"
         }
-
     def pixel(point):
         return np.array([
             point.x * width,
@@ -275,6 +274,48 @@ def analyze_ready_posture(points, width, height):
             "Cần quan sát trực tiếp để xác nhận tư thế phù hợp."
         )
     }
+def analyze_reference_image(image):
+    get_model()
+
+    image = image.convert("RGB")
+    image_array = np.array(image)
+
+    height, width = image_array.shape[:2]
+
+    mp_image = mp.Image(
+        image_format=mp.ImageFormat.SRGB,
+        data=image_array
+    )
+
+    options = vision.PoseLandmarkerOptions(
+        base_options=python.BaseOptions(
+            model_asset_path=str(MODEL)
+        ),
+        running_mode=vision.RunningMode.IMAGE,
+        num_poses=1,
+        min_pose_detection_confidence=0.6,
+        min_pose_presence_confidence=0.6
+    )
+
+    with vision.PoseLandmarker.create_from_options(
+        options
+    ) as landmarker:
+        result = landmarker.detect(mp_image)
+
+    if not result.pose_landmarks:
+        return {
+            "trang_thai": "Không nhận diện được người trong ảnh"
+        }
+
+    points = result.pose_landmarks[0]
+
+    return analyze_ready_posture(
+        points,
+        width,
+        height
+    )
+
+
 def analyze_arm_posture(points, width, height):
     left_shoulder = points[11]
     right_shoulder = points[12]
@@ -1263,7 +1304,44 @@ mode = st.radio(
 )
 
 st.divider()
+# Phân tích ảnh mẫu tư thế
+if reference_image is not None:
+    st.subheader("🔍 Phân tích tư thế ảnh mẫu")
 
+    reference_result = analyze_reference_image(
+        reference_image_data
+    )
+
+    if reference_result.get("trang_thai") == "Đủ dữ liệu đo":
+        st.success("Đã nhận diện và đo được tư thế trong ảnh mẫu.")
+
+        st.write(
+            "Độ rộng chân so với vai:",
+            reference_result["do_rong_chan_so_voi_vai"]
+        )
+
+        st.write(
+            "Góc gối trung bình:",
+            reference_result["goc_goi_trung_binh"]
+        )
+
+        st.write(
+            "Độ nghiêng thân:",
+            reference_result["do_nghieng_than_trong_hinh"]
+        )
+
+        st.write(
+            "Vị trí hông tương đối:",
+            reference_result["vi_tri_hong_tuong_doi"]
+        )
+
+    else:
+        st.warning(
+            reference_result.get(
+                "trang_thai",
+                "Không đủ dữ liệu để phân tích ảnh mẫu."
+            )
+        )
 # Khu vực tải video
 st.header("🎥 Video đầu vào")
 # Lưu kết quả phân tích trong phiên làm việc
