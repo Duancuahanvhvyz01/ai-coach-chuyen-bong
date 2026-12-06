@@ -14,22 +14,23 @@ from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 from PIL import Image, ImageDraw, ImageFont
 st.set_page_config(page_title="AI Coach", page_icon="🏐")
-st.subheader("🖼️ Ảnh mẫu tư thế chuẩn")
+REFERENCE_IMAGE_PATH = Path(__file__).parent / "ảnh tuthecbi.jpg"
 
-reference_image = st.file_uploader(
-    "Tải ảnh mẫu tư thế chuẩn bị chuyền bóng",
-    type=["jpg", "jpeg", "png"],
-    key="reference_pose_image"
-)
+reference_image = None
 
-if reference_image is not None:
-    reference_image_data = Image.open(reference_image).convert("RGB")
+if REFERENCE_IMAGE_PATH.exists():
+    reference_image = Image.open(
+        REFERENCE_IMAGE_PATH
+    ).convert("RGB")
 
     st.image(
-        reference_image_data,
+        reference_image,
         caption="Ảnh mẫu tư thế chuẩn bị",
         use_container_width=True
     )
+else:
+    st.warning("Chưa tìm thấy file ảnh mẫu.")
+
 st.title("🏐 AI Coach - Hỗ trợ học sinh lớp 10 rèn luyện kỹ thuật chuyền bóng tại trường THPT Đoàn Văn Tố")
 
 MODEL = Path(__file__).parent / "pose_landmarker_lite.task"
@@ -1362,9 +1363,8 @@ if reference_image is not None:
     st.subheader("🔍 Phân tích tư thế ảnh mẫu")
 
     reference_result = analyze_reference_image(
-        reference_image_data
+       reference_image
     )
-
     if reference_result.get("trang_thai") == "Đủ dữ liệu đo":
         st.success("Đã nhận diện và đo được tư thế trong ảnh mẫu.")
 
