@@ -2159,7 +2159,50 @@ if video:
                             "Đã đo được các thông số tư thế chuẩn bị."
                         )
                     )
+                    # So sánh tư thế với ảnh mẫu
+                    if reference_image is not None:
+                        st.markdown("#### 📊 So sánh với ảnh mẫu")
 
+                        comparison = compare_ready_posture(
+                            reference_result,
+                            ready
+                        )
+
+                        if comparison["trang_thai"] == "Đã so sánh":
+                            comparison_rows = []
+
+                            for key, data in comparison["chi_tiet"].items():
+                                if "chenh_lech" not in data:
+                                    continue
+
+                                unit = (
+                                    "°"
+                                    if key in (
+                                        "goc_goi_trung_binh",
+                                        "do_nghieng_than_trong_hinh"
+                                    )
+                                    else ""
+                                )
+
+                                comparison_rows.append({
+                                    "Thông số": data["ten"],
+                                    "Ảnh mẫu": data["anh_mau"],
+                                    "Học sinh": data["hoc_sinh"],
+                                    "Chênh lệch": (
+                                        f'{data["chenh_lech"]}{unit}'
+                                    )
+                                })
+
+                            if comparison_rows:
+                                st.table(comparison_rows)
+
+                            st.caption(
+                                "Chênh lệch càng nhỏ nghĩa là thông số "
+                                "càng gần ảnh mẫu. Đây không phải điểm "
+                                "chấm kỹ thuật chính thức."
+                            )
+                        else:
+                            st.warning(comparison["trang_thai"])
                     # Phân tích và đánh giá tư thế chuẩn bị
                     st.markdown("### 🤖 Phân tích và đánh giá")
 
