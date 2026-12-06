@@ -315,7 +315,48 @@ def analyze_reference_image(image):
         height
     )
 
+def compare_ready_posture(reference, student):
+    if (
+        reference.get("trang_thai") != "Đủ dữ liệu đo"
+        or student.get("trang_thai") != "Đủ dữ liệu đo"
+    ):
+        return {
+            "trang_thai": "Không đủ dữ liệu để so sánh"
+        }
 
+    comparisons = {
+        "do_rong_chan_so_voi_vai": "Độ rộng chân",
+        "goc_goi_trung_binh": "Góc gối trung bình",
+        "do_nghieng_than_trong_hinh": "Độ nghiêng thân",
+        "vi_tri_hong_tuong_doi": "Vị trí hông"
+    }
+
+    result = {}
+
+    for key, label in comparisons.items():
+        reference_value = reference.get(key)
+        student_value = student.get(key)
+
+        if reference_value is None or student_value is None:
+            result[key] = {
+                "ten": label,
+                "trang_thai": "Không đủ dữ liệu"
+            }
+            continue
+
+        result[key] = {
+            "ten": label,
+            "anh_mau": reference_value,
+            "hoc_sinh": student_value,
+            "chenh_lech": round(
+                abs(reference_value - student_value), 3
+            )
+        }
+
+    return {
+        "trang_thai": "Đã so sánh",
+        "chi_tiet": result
+    }
 def analyze_arm_posture(points, width, height):
     left_shoulder = points[11]
     right_shoulder = points[12]
@@ -1035,6 +1076,17 @@ def analyze(path, mode):
                                 "do_rong_chan": current_stance,
                                 "vi_tri_hong": current_hip
                             }
+                        reference_comparison = None
+
+                        reference_data = globals().get(
+                            "reference_result"
+                        )
+
+                        if reference_data is not None:
+                            reference_comparison = compare_ready_posture(
+                                reference_data,
+                                ready_posture
+                            )                            
                         pose_data.append({
                             "frame": int(frame_no),
                             "timestamp": round(frame_no / fps, 3),
@@ -1043,6 +1095,7 @@ def analyze(path, mode):
                                 person["points"], width, height
                             ),
                             "ready_posture": ready_posture,
+                            "reference_comparison": reference_comparison,                            
                             "movement_change": movement_change,
                             "center_movement": tracks[track_id].get(
                                 "center_movement"
