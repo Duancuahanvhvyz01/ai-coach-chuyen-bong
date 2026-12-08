@@ -754,6 +754,7 @@ def analyze(path, mode):
                             center_movement_pixels = None
                             center_movement_shoulder_ratio = None
                             movement_measurement_reason = "Chưa có dữ liệu dịch chuyển"
+                            movement_direction = "Chưa xác định"
                             if old_missing <= 1 and old_center is not None:
                                 dx = new_center[0] - old_center[0]
                                 dy = new_center[1] - old_center[1]
@@ -813,9 +814,31 @@ def analyze(path, mode):
                                             / shoulder_width_pixels,
                                             4
                                         )
-                                        movement_measurement_reason = (
-                                            "Hợp lệ"
-                                        )
+
+                                        movement_measurement_reason = "Hợp lệ"
+
+                                        horizontal_ratio = abs(dx_pixels) / shoulder_width_pixels
+                                        vertical_ratio = abs(dy_pixels) / shoulder_width_pixels
+
+                                        if max(horizontal_ratio, vertical_ratio) < 0.03:
+                                            movement_direction = "Ít di chuyển"
+
+                                        elif horizontal_ratio > vertical_ratio * 1.3:
+                                            movement_direction = (
+                                                "Sang phải trên hình"
+                                                if dx_pixels > 0
+                                                else "Sang trái trên hình"
+                                            )
+
+                                        elif vertical_ratio > horizontal_ratio * 1.3:
+                                            movement_direction = (
+                                                "Xuống dưới hình"
+                                                if dy_pixels > 0
+                                                else "Lên trên hình"
+                                            )
+
+                                        else:
+                                            movement_direction = "Di chuyển chéo"
                             tracks[track_id]["previous_center"] = old_center
                             tracks[track_id]["center_movement"] = center_movement
                             tracks[track_id]["center_movement_pixels"] = (
@@ -827,6 +850,7 @@ def analyze(path, mode):
                             tracks[track_id]["movement_measurement_reason"] = (
                                 movement_measurement_reason
                             )
+                            tracks[track_id]["movement_direction"] = movement_direction
                             tracks[track_id]["center"] = new_center
                             tracks[track_id]["bbox"] = (
                                 people[person_idx]["bbox"]
@@ -1110,6 +1134,10 @@ def analyze(path, mode):
                             "movement_measurement_reason": tracks[track_id].get(
                                 "movement_measurement_reason",
                                 "Chưa có dữ liệu dịch chuyển"
+                            ),
+                            "movement_direction": tracks[track_id].get(
+                                "movement_direction",
+                                "Chưa xác định"
                             ),
                             "arm_movement": arm_movement,
                             "arm_posture": arm_posture,
@@ -1677,7 +1705,25 @@ if video:
                     "lon_nhat_theo_vai": (
                         round(max(movement_shoulder_ratios), 4)
                         if movement_shoulder_ratios else None
-                    )
+                    ),
+
+                    # Thống kê hướng di chuyển
+                    "huong_di_chuyen": {
+                        huong: sum(
+                            1 for x in player_items
+                            if x.get("movement_measurement_reason") == "Hợp lệ"
+                            and x.get("movement_direction") == huong
+                        )
+                        for huong in [
+                            "Sang trái trên hình",
+                            "Sang phải trên hình",
+                            "Lên trên hình",
+                            "Xuống dưới hình",
+                            "Di chuyển chéo",
+                            "Ít di chuyển"
+                        ]
+                    }
+                
                 }
                 valid_ready = [
                     x["ready_posture"]
@@ -1894,6 +1940,56 @@ if video:
                         "Tỉ lệ phân tích tư thế",
                         f"{item.get('ti_le_nhan_dien', 0)}%"
                     )
+                # Thống kê hướng di chuyển
+                movement = item.get("movement_summary", {})
+                directions = movement.get("huong_di_chuyen", {})
+
+                st.markdown("### 🏃 Hướng di chuyển")
+
+                col1, col2, col3 = st.columns(3)
+
+                with col1:
+                    st.metric(
+                        "Sang trái",
+                        directions.get("Sang trái trên hình", 0)
+                    )
+
+                with col2:
+                    st.metric(
+                        "Sang phải",
+                        directions.get("Sang phải trên hình", 0)
+                    )
+
+                with col3:
+                    st.metric(
+                        "Di chuyển chéo",
+                        directions.get("Di chuyển chéo", 0)
+                    )
+
+                col1, col2, col3 = st.columns(3)
+
+                with col1:
+                    st.metric(
+                        "Lên trên hình",
+                        directions.get("Lên trên hình", 0)
+                    )
+
+                with col2:
+                    st.metric(
+                        "Xuống dưới hình",
+                        directions.get("Xuống dưới hình", 0)
+                    )
+
+                with col3:
+                    st.metric(
+                        "Ít di chuyển",
+                        directions.get("Ít di chuyển", 0)
+                    )
+
+                st.caption(
+                    "Số liệu thể hiện số khung hình ghi nhận từng hướng, "
+                    "không phải số bước di chuyển thực tế."
+                )                
                 arm = item.get("arm_posture", {})
 
                 st.metric(
