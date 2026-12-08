@@ -941,6 +941,38 @@ def analyze(path, mode):
                             "landmarks": landmarks,
                             "world_landmarks": world_landmarks
                         })
+                    # Cấp ID mới cho người chưa được ghép
+                    for person_idx, person in enumerate(people):
+                        if person_idx not in assigned:
+                            track_id = next_id
+                            next_id += 1
+
+                            assigned[person_idx] = track_id
+
+                            tracks[track_id] = {
+                                "center": person["center"],
+                                "initial_center": person["center"],
+                                "previous_center": None,
+                                "center_movement": None,
+                                "center_movement_pixels": None,
+                                "center_movement_shoulder_ratio": None,
+                                "movement_measurement_reason": (
+                                    "Chưa có dữ liệu dịch chuyển"
+                                ),
+                                "movement_direction": "Chưa xác định",
+                                "position_from_start": 0.0,
+                                "bbox": person["bbox"],
+                                "missing": 0,
+                                "previous_arm": {
+                                    "left_y": None,
+                                    "right_y": None,
+                                    "left_time": None,
+                                    "right_time": None
+                                },
+                                "arm_history": []
+                            }
+
+                            seen_ids.add(track_id)                        
                     # Vẽ các điểm cơ thể và ID
                     labels = []
 
