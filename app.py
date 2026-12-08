@@ -836,7 +836,18 @@ def analyze(path, mode):
                                                 if dy_pixels > 0
                                                 else "Lên trên hình"
                                             )
+                        person = people[person_idx]
 
+                        landmarks = person["points"]
+                        world_landmarks = person["world_points"]
+
+                        ready_posture = analyze_ready_posture(
+                            landmarks, width, height
+                        )
+
+                        arm_posture = analyze_arm_posture(
+                            landmarks, width, height
+                        )
                         # Phân tích sự thay đổi tư thế theo thời gian
                         track = tracks[track_id]
 
@@ -905,7 +916,10 @@ def analyze(path, mode):
                             reference_comparison = compare_ready_posture(
                                 reference_data,
                                 ready_posture
-                            )                            
+                            )
+                        arm_movement = {
+                            "trang_thai": "Chưa đủ dữ liệu"
+                        }                            
                         pose_data.append({
                             "frame": int(frame_no),
                             "timestamp": round(frame_no / fps, 3),
