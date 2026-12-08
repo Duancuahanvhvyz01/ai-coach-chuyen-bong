@@ -1643,6 +1643,71 @@ if video:
                         x.get("center_movement_shoulder_ratio"),
                         (int, float)
                     )
+                ]  
+                # Gom các khung hình thành từng đợt di chuyển
+                movement_events = []
+                current_event = None
+
+                movement_items = sorted(
+                    player_items,
+                    key=lambda x: x.get("frame", 0)
+                )
+
+                for x in movement_items:
+                    direction = x.get("movement_direction")
+                    ratio = x.get("center_movement_shoulder_ratio")
+                    timestamp = x.get("timestamp")
+                    
+                    if (
+                        x.get("movement_measurement_reason") != "Hợp lệ"
+                        or direction in (None, "Chưa xác định", "Ít di chuyển")
+                        or not isinstance(ratio, (int, float))
+                        or not isinstance(timestamp, (int, float))
+                    ):
+                        continue
+
+                    if (
+                        current_event is None
+                        or direction != current_event["huong"]
+                        or timestamp - current_event["thoi_diem_cuoi"] > 0.15
+                    ):
+                        if current_event is not None:
+                            movement_events.append(current_event)
+
+                        current_event = {
+                            "huong": direction,
+                            "bat_dau": timestamp,
+                            "ket_thuc": timestamp,
+                            "thoi_diem_cuoi": timestamp,
+                            "so_khung_hinh": 1,
+                            "tong_dich_chuyen": ratio
+                        }
+
+                    else:
+                        current_event["ket_thuc"] = timestamp
+                        current_event["thoi_diem_cuoi"] = timestamp
+                        current_event["so_khung_hinh"] += 1
+                        current_event["tong_dich_chuyen"] += ratio
+
+                if current_event is not None:
+                    movement_events.append(current_event)
+
+                # Loại các đợt quá ngắn hoặc có dịch chuyển quá nhỏ
+                movement_events = [
+                    {
+                        "huong": event["huong"],
+                        "bat_dau": round(event["bat_dau"], 2),
+                        "ket_thuc": round(event["ket_thuc"], 2),
+                        "so_khung_hinh": event["so_khung_hinh"],
+                        "tong_dich_chuyen": round(
+                            event["tong_dich_chuyen"], 4
+                        )
+                    }
+                    for event in movement_events
+                    if (
+                        event["so_khung_hinh"] >= 3
+                        and event["tong_dich_chuyen"] >= 0.10
+                    )
                 ]                
 
                 item["movement_summary"] = {
@@ -1722,8 +1787,10 @@ if video:
                             "Di chuyển chéo",
                             "Ít di chuyển"
                         ]
-                    }
-                
+                    },
+
+                    "so_dot_di_chuyen": len(movement_events),
+                    "cac_dot_di_chuyen": movement_events                
                 }
                 valid_ready = [
                     x["ready_posture"]
@@ -1943,6 +2010,32 @@ if video:
                 # Thống kê hướng di chuyển
                 movement = item.get("movement_summary", {})
                 directions = movement.get("huong_di_chuyen", {})
+                st.markdown("### 🏃 Các đợt di chuyển")
+
+                events = movement.get("cac_dot_di_chuyen", [])
+
+                st.write(
+                    f"Tổng số đợt di chuyển: "
+                    f"{movement.get('so_dot_di_chuyen', 0)}"
+                )
+
+                if events:
+                    st.dataframe(
+                        [
+                            {
+                                "Hướng di chuyển": event["huong"],
+                                "Bắt đầu (giây)": event["bat_dau"],
+                                "Kết thúc (giây)": event["ket_thuc"],
+                                "Số khung hình": event["so_khung_hinh"],
+                                "Độ dịch chuyển": event["tong_dich_chuyen"]
+                            }
+                            for event in events
+                        ],
+                        use_container_width=True,
+                        hide_index=True
+                    )
+                else:
+                    st.info("Chưa ghi nhận đợt di chuyển đủ điều kiện.")                
 
                 st.markdown("### 🏃 Hướng di chuyển")
 
