@@ -869,6 +869,7 @@ def analyze(path, mode):
 
                             tracks[track_id] = {
                                 "center": person["center"],
+                                "initial_center": person["center"],                               
                                 "previous_center": None,
                                 "center_movement": None,
                                 "center_movement_pixels": None,
@@ -924,6 +925,46 @@ def analyze(path, mode):
                         )
                         # Theo dõi chuyển động hai cổ tay
                         track = tracks[track_id]
+                        # Theo dõi khoảng cách so với vị trí ban đầu
+                        initial_center = track.get("initial_center")
+
+                        position_from_start = None
+
+                        if initial_center is not None:
+                            dx_start = (
+                                person["center"][0] - initial_center[0]
+                            ) * width
+
+                            dy_start = (
+                                person["center"][1] - initial_center[1]
+                            ) * height
+
+                            shoulder_left = person["points"][11]
+                            shoulder_right = person["points"][12]
+
+                            shoulder_width = (
+                                (
+                                    (shoulder_right.x - shoulder_left.x) * width
+                                ) ** 2
+                                +
+                                (
+                                    (shoulder_right.y - shoulder_left.y) * height
+                                ) ** 2
+                            ) ** 0.5
+
+                            if (
+                                shoulder_left.visibility >= 0.3
+                                and shoulder_right.visibility >= 0.3
+                                and shoulder_width >= width * 0.02
+                            ):
+                                position_from_start = round(
+                                    (
+                                        dx_start ** 2 + dy_start ** 2
+                                    ) ** 0.5 / shoulder_width,
+                                    4
+                                )
+
+                        track["position_from_start"] = position_from_start                        
 
                         # Khởi tạo lịch sử nếu chưa có
                         if "arm_history" not in track:
@@ -1139,6 +1180,9 @@ def analyze(path, mode):
                                 "movement_direction",
                                 "Chưa xác định"
                             ),
+                            "position_from_start": tracks[track_id].get(
+                                "position_from_start"
+                            ),                            
                             "arm_movement": arm_movement,
                             "arm_posture": arm_posture,
                             "landmarks": landmarks,
@@ -1617,6 +1661,30 @@ if video:
             for track_id, item in latest_by_id.items():
                 player_items = items_by_id[track_id]
                 # Tổng hợp độ dịch chuyển của người chơi
+                # Thống kê khoảng cách so với vị trí ban đầu
+                position_values = [
+                    x["position_from_start"]
+                    for x in player_items
+                    if isinstance(
+                        x.get("position_from_start"), (int, float)
+                    )
+                ]
+
+                item["position_summary"] = {
+                    "so_lan_do": len(position_values),
+                    "trung_binh": (
+                        round(statistics.mean(position_values), 4)
+                        if position_values else None
+                    ),
+                    "lon_nhat": (
+                        round(max(position_values), 4)
+                        if position_values else None
+                    ),
+                    "gia_tri_cuoi": (
+                        round(position_values[-1], 4)
+                        if position_values else None
+                    )
+                }                
                 movement_values = [
                     x["center_movement"]
                     for x in player_items
@@ -2010,6 +2078,41 @@ if video:
                 # Thống kê hướng di chuyển
                 movement = item.get("movement_summary", {})
                 directions = movement.get("huong_di_chuyen", {})
+                # Khoảng cách so với vị trí ban đầu
+                position = item.get("position_summary", {})
+
+                st.markdown("### 📍 Vị trí so với ban đầu")
+
+                col1, col2, col3 = st.columns(3)
+
+                with col1:
+                    st.metric(
+                        "Khoảng cách trung bình",
+                        position.get("trung_binh")
+                        if position.get("trung_binh") is not None
+                        else "Chưa đo được"
+                    )
+
+                with col2:
+                    st.metric(
+                        "Khoảng cách lớn nhất",
+                        position.get("lon_nhat")
+                        if position.get("lon_nhat") is not None
+                        else "Chưa đo được"
+                    )
+
+                with col3:
+                    st.metric(
+                        "Khoảng cách cuối cùng",
+                        position.get("gia_tri_cuoi")
+                        if position.get("gia_tri_cuoi") is not None
+                        else "Chưa đo được"
+                    )
+
+                st.caption(
+                    "Đơn vị: lần chiều rộng vai. "
+                    "Giá trị càng nhỏ thì tâm cơ thể càng gần vị trí ban đầu."
+                )                
                 st.markdown("### 🏃 Các đợt di chuyển")
 
                 events = movement.get("cac_dot_di_chuyen", [])
