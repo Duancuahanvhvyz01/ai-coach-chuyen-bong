@@ -1859,6 +1859,25 @@ if video:
                 # Khoảng cách so với vị trí ban đầu
                 position = item.get("position_summary", {})
 
+                # Trạng thái di chuyển so với vị trí ban đầu
+                position_state = item.get(
+                    "position_state",
+                    "Chưa đủ dữ liệu"
+                )
+
+                st.markdown("### 🚶 Trạng thái di chuyển")
+
+                if position_state == "Đã ổn định gần vị trí ban đầu":
+                    st.success(position_state)
+
+                elif position_state == "Đang quay về vị trí ban đầu":
+                    st.info(position_state)
+
+                elif position_state == "Đang di chuyển":
+                    st.warning(position_state)
+
+                else:
+                    st.caption(position_state)                
                 st.markdown("### 📍 Vị trí so với ban đầu")
 
                 col1, col2, col3 = st.columns(3)
