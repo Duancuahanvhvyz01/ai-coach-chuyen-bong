@@ -836,18 +836,213 @@ def analyze(path, mode):
                                                 if dy_pixels > 0
                                                 else "Lên trên hình"
                                             )
-                        person = people[person_idx]
 
-                        landmarks = person["points"]
-                        world_landmarks = person["world_points"]
+                                        else:
+                                            movement_direction = "Di chuyển chéo"
+                            tracks[track_id]["previous_center"] = old_center
+                            tracks[track_id]["center_movement"] = center_movement
+                            tracks[track_id]["center_movement_pixels"] = (
+                                center_movement_pixels
+                            )
+                            tracks[track_id]["center_movement_shoulder_ratio"] = (
+                                center_movement_shoulder_ratio
+                            ) 
+                            tracks[track_id]["movement_measurement_reason"] = (
+                                movement_measurement_reason
+                            )
+                            tracks[track_id]["movement_direction"] = movement_direction
+                            tracks[track_id]["center"] = new_center
+                            tracks[track_id]["bbox"] = (
+                                people[person_idx]["bbox"]
+                            )
+                            tracks[track_id]["missing"] = 0
+                    # Cấp ID cho người chưa được ghép
+                    for person_idx, person in enumerate(people):
+                        if (
+                            person["center"] is not None
+                            and person_idx not in assigned
+                        ):
+                            track_id = next_id
+                            next_id += 1
 
+                            assigned[person_idx] = track_id
+
+                            tracks[track_id] = {
+                                "center": person["center"],
+                                "previous_center": None,
+                                "center_movement": None,
+                                "center_movement_pixels": None,
+                                "center_movement_shoulder_ratio": None,
+                                "movement_measurement_reason": (
+                                    "Chưa có dữ liệu dịch chuyển"
+                                ),
+                                "bbox": person["bbox"],
+                                "missing": 0,
+                                "previous_arm": {
+                                    "left_y": None,
+                                    "right_y": None,
+                                    "left_time": None,
+                                    "right_time": None
+                                },
+                                "arm_history": []
+                            }
+                    # Lưu lại các ID đã xuất hiện
+                    seen_ids.update(assigned.values())
+                    # Thu thập dữ liệu khung xương theo từng ID
+                    for person_idx, person in enumerate(people):
+                        if person_idx not in assigned:
+                            continue
+
+                        track_id = assigned[person_idx]
+
+                        landmarks = []
+
+                        for point in person["points"]:
+                            landmarks.append({
+                                "x": float(point.x),
+                                "y": float(point.y),
+                                "z": float(point.z),
+                                "visibility": float(point.visibility)
+                            })
+                        world_landmarks = []
+
+                        for point in person["world_points"]:
+                            world_landmarks.append({
+                                "x": float(point.x),
+                                "y": float(point.y),
+                                "z": float(point.z),
+                                "visibility": float(point.visibility)
+                            })
+                        # Phân tích tư thế chuẩn bị theo từng ID
                         ready_posture = analyze_ready_posture(
-                            landmarks, width, height
+                            person["points"], width, height
                         )
 
+                        # Phân tích tư thế cánh tay
                         arm_posture = analyze_arm_posture(
-                            landmarks, width, height
+                            person["points"], width, height
                         )
+                        # Theo dõi chuyển động hai cổ tay
+                        track = tracks[track_id]
+
+                        # Khởi tạo lịch sử nếu chưa có
+                        if "arm_history" not in track:
+                            track["arm_history"] = []
+
+                        arm_movement = {
+                            "trang_thai": "Chưa đủ dữ liệu"
+                        }
+
+                        left_arm = arm_posture.get("tay_trai", {})
+                        right_arm = arm_posture.get("tay_phai", {})
+
+                        left_y = (
+                            left_arm.get("co_tay_y")
+                            if left_arm.get("trang_thai") == "Đủ dữ liệu đo"
+                            else None
+                        )
+
+                        right_y = (
+                            right_arm.get("co_tay_y")
+                            if right_arm.get("trang_thai") == "Đủ dữ liệu đo"
+                            else None
+                        )
+
+                        current_arm = {
+                            "left_y": left_y,
+                            "right_y": right_y,
+                            "timestamp": round(frame_no / fps, 3)
+                        }
+
+                        # Lưu lịch sử nếu ít nhất một tay có dữ liệu
+                        if left_y is not None or right_y is not None:
+                            track["arm_history"].append(current_arm)
+
+                        previous = track.get("previous_arm") or {
+                            "left_y": None,
+                            "right_y": None,
+                            "left_time": None,
+                            "right_time": None
+                        }
+
+                        current_time = current_arm["timestamp"]
+                        max_gap = 0.5
+
+                        movement_data = {}
+
+                        # Phân tích chuyển động cổ tay trái
+                        if left_y is not None:
+                            previous_time = previous.get("left_time")
+
+                            if (
+                                previous.get("left_y") is not None
+                                and previous_time is not None
+                                and current_time - previous_time <= max_gap
+                            ):
+                                movement_data["thay_doi_co_tay_trai"] = round(
+                                    previous["left_y"] - left_y, 4
+                                )
+
+                        # Phân tích chuyển động cổ tay phải
+                        if right_y is not None:
+                            previous_time = previous.get("right_time")
+
+                            if (
+                                previous.get("right_y") is not None
+                                and previous_time is not None
+                                and current_time - previous_time <= max_gap
+                            ):
+                                movement_data["thay_doi_co_tay_phai"] = round(
+                                    previous["right_y"] - right_y, 4
+                                )
+
+                        if movement_data:
+                            arm_movement = {
+                                "trang_thai": "Đã phân tích",
+                                **movement_data,
+                                "thoi_gian": current_time
+                            }
+
+                        # Cập nhật dữ liệu riêng cho từng cổ tay
+                        track["previous_arm"] = {
+                            "left_y": (
+                                left_y if left_y is not None
+                                else previous.get("left_y")
+                            ),
+                            "right_y": (
+                                right_y if right_y is not None
+                                else previous.get("right_y")
+                            ),
+                            "left_time": (
+                                current_time if left_y is not None
+                                else previous.get("left_time")
+                            ),
+                            "right_time": (
+                                current_time if right_y is not None
+                                else previous.get("right_time")
+                            )
+                        }
+                        if mode == "Chuyền bóng thấp tay":
+                            arm_posture["ky_thuat"] = "Chuyền bóng thấp tay"
+                            arm_posture["nhan_xet"] = (
+                                "Đã ghi nhận khoảng cách hai cổ tay. "
+                                "Cần quan sát thêm cách ghép hai bàn tay."
+                            )
+
+                        elif mode == "Chuyền bóng cao tay":
+                            arm_posture["ky_thuat"] = "Chuyền bóng cao tay"
+                            arm_posture["nhan_xet"] = (
+                                "Đã ghi nhận vị trí hai cổ tay so với đầu. "
+                                "Cần quan sát thêm hình dạng bàn tay."
+                            )
+
+                        else:
+                            arm_posture["ky_thuat"] = "Cả hai kỹ thuật"
+                            arm_posture["nhan_xet"] = (
+                                "Đã ghi nhận dữ liệu cánh tay để phân tích "
+                                "cả hai kỹ thuật."
+                            )
+
                         # Phân tích sự thay đổi tư thế theo thời gian
                         track = tracks[track_id]
 
@@ -916,10 +1111,7 @@ def analyze(path, mode):
                             reference_comparison = compare_ready_posture(
                                 reference_data,
                                 ready_posture
-                            )
-                        arm_movement = {
-                            "trang_thai": "Chưa đủ dữ liệu"
-                        }                            
+                            )                            
                         pose_data.append({
                             "frame": int(frame_no),
                             "timestamp": round(frame_no / fps, 3),
@@ -947,46 +1139,11 @@ def analyze(path, mode):
                                 "movement_direction",
                                 "Chưa xác định"
                             ),
-                            "position_from_start": tracks[track_id].get(
-                                "position_from_start"
-                            ),                            
                             "arm_movement": arm_movement,
                             "arm_posture": arm_posture,
                             "landmarks": landmarks,
                             "world_landmarks": world_landmarks
                         })
-                    # Cấp ID mới cho người chưa được ghép
-                    for person_idx, person in enumerate(people):
-                        if person_idx not in assigned:
-                            track_id = next_id
-                            next_id += 1
-
-                            assigned[person_idx] = track_id
-
-                            tracks[track_id] = {
-                                "center": person["center"],
-                                "initial_center": person["center"],
-                                "previous_center": None,
-                                "center_movement": None,
-                                "center_movement_pixels": None,
-                                "center_movement_shoulder_ratio": None,
-                                "movement_measurement_reason": (
-                                    "Chưa có dữ liệu dịch chuyển"
-                                ),
-                                "movement_direction": "Chưa xác định",
-                                "position_from_start": 0.0,
-                                "bbox": person["bbox"],
-                                "missing": 0,
-                                "previous_arm": {
-                                    "left_y": None,
-                                    "right_y": None,
-                                    "left_time": None,
-                                    "right_time": None
-                                },
-                                "arm_history": []
-                            }
-
-                            seen_ids.add(track_id)                        
                     # Vẽ các điểm cơ thể và ID
                     labels = []
 
@@ -1460,66 +1617,17 @@ if video:
             for track_id, item in latest_by_id.items():
                 player_items = items_by_id[track_id]
                 # Tổng hợp độ dịch chuyển của người chơi
-                # Thống kê khoảng cách so với vị trí ban đầu
-                position_values = [
-                    x["position_from_start"]
-                    for x in player_items
-                    if isinstance(
-                        x.get("position_from_start"), (int, float)
-                    )
-                ]
-
-                item["position_summary"] = {
-                    "so_lan_do": len(position_values),
-                    "trung_binh": (
-                        round(statistics.mean(position_values), 4)
-                        if position_values else None
-                    ),
-                    "lon_nhat": (
-                        round(max(position_values), 4)
-                        if position_values else None
-                    ),
-                    "gia_tri_cuoi": (
-                        round(position_values[-1], 4)
-                        if position_values else None
-                    )
-                }  
-                # Xác định trạng thái so với vị trí ban đầu
-                recent_positions = position_values[-5:]
-
-                position_state = "Chưa đủ dữ liệu"
-
-                if len(recent_positions) >= 3:
-                    first_position = recent_positions[0]
-                    last_position = recent_positions[-1]
-
-                    position_change = first_position - last_position
-                    position_range = (
-                        max(recent_positions) - min(recent_positions)
-                    )
-
-                    if (
-                        last_position <= 0.3
-                        and position_range <= 0.08
-                    ):
-                        position_state = "Đã ổn định gần vị trí ban đầu"
-
-                    elif position_change >= 0.08:
-                        position_state = "Đang quay về vị trí ban đầu"
-
-                    elif position_range >= 0.08:
-                        position_state = "Đang di chuyển"
-
-                    else:
-                        position_state = "Ổn định, chưa gần vị trí ban đầu"
-
-                item["position_state"] = position_state                
                 movement_values = [
                     x["center_movement"]
                     for x in player_items
                     if isinstance(x.get("center_movement"), (int, float))
                 ]
 
+                movement_values = [
+                    x["center_movement"]
+                    for x in player_items
+                    if isinstance(x.get("center_movement"), (int, float))
+                ]
 
                 movement_pixels = [
                     x["center_movement_pixels"]
@@ -1534,71 +1642,6 @@ if video:
                     if isinstance(
                         x.get("center_movement_shoulder_ratio"),
                         (int, float)
-                    )
-                ]  
-                # Gom các khung hình thành từng đợt di chuyển
-                movement_events = []
-                current_event = None
-
-                movement_items = sorted(
-                    player_items,
-                    key=lambda x: x.get("frame", 0)
-                )
-
-                for x in movement_items:
-                    direction = x.get("movement_direction")
-                    ratio = x.get("center_movement_shoulder_ratio")
-                    timestamp = x.get("timestamp")
-                    
-                    if (
-                        x.get("movement_measurement_reason") != "Hợp lệ"
-                        or direction in (None, "Chưa xác định", "Ít di chuyển")
-                        or not isinstance(ratio, (int, float))
-                        or not isinstance(timestamp, (int, float))
-                    ):
-                        continue
-
-                    if (
-                        current_event is None
-                        or direction != current_event["huong"]
-                        or timestamp - current_event["thoi_diem_cuoi"] > 0.15
-                    ):
-                        if current_event is not None:
-                            movement_events.append(current_event)
-
-                        current_event = {
-                            "huong": direction,
-                            "bat_dau": timestamp,
-                            "ket_thuc": timestamp,
-                            "thoi_diem_cuoi": timestamp,
-                            "so_khung_hinh": 1,
-                            "tong_dich_chuyen": ratio
-                        }
-
-                    else:
-                        current_event["ket_thuc"] = timestamp
-                        current_event["thoi_diem_cuoi"] = timestamp
-                        current_event["so_khung_hinh"] += 1
-                        current_event["tong_dich_chuyen"] += ratio
-
-                if current_event is not None:
-                    movement_events.append(current_event)
-
-                # Loại các đợt quá ngắn hoặc có dịch chuyển quá nhỏ
-                movement_events = [
-                    {
-                        "huong": event["huong"],
-                        "bat_dau": round(event["bat_dau"], 2),
-                        "ket_thuc": round(event["ket_thuc"], 2),
-                        "so_khung_hinh": event["so_khung_hinh"],
-                        "tong_dich_chuyen": round(
-                            event["tong_dich_chuyen"], 4
-                        )
-                    }
-                    for event in movement_events
-                    if (
-                        event["so_khung_hinh"] >= 3
-                        and event["tong_dich_chuyen"] >= 0.10
                     )
                 ]                
 
@@ -1679,10 +1722,8 @@ if video:
                             "Di chuyển chéo",
                             "Ít di chuyển"
                         ]
-                    },
-
-                    "so_dot_di_chuyen": len(movement_events),
-                    "cac_dot_di_chuyen": movement_events                
+                    }
+                
                 }
                 valid_ready = [
                     x["ready_posture"]
@@ -1902,86 +1943,6 @@ if video:
                 # Thống kê hướng di chuyển
                 movement = item.get("movement_summary", {})
                 directions = movement.get("huong_di_chuyen", {})
-                # Khoảng cách so với vị trí ban đầu
-                position = item.get("position_summary", {})
-
-                # Trạng thái di chuyển so với vị trí ban đầu
-                position_state = item.get(
-                    "position_state",
-                    "Chưa đủ dữ liệu"
-                )
-
-                st.markdown("### 🚶 Trạng thái di chuyển")
-
-                if position_state == "Đã ổn định gần vị trí ban đầu":
-                    st.success(position_state)
-
-                elif position_state == "Đang quay về vị trí ban đầu":
-                    st.info(position_state)
-
-                elif position_state == "Đang di chuyển":
-                    st.warning(position_state)
-
-                else:
-                    st.caption(position_state)                
-                st.markdown("### 📍 Vị trí so với ban đầu")
-
-                col1, col2, col3 = st.columns(3)
-
-                with col1:
-                    st.metric(
-                        "Khoảng cách trung bình",
-                        position.get("trung_binh")
-                        if position.get("trung_binh") is not None
-                        else "Chưa đo được"
-                    )
-
-                with col2:
-                    st.metric(
-                        "Khoảng cách lớn nhất",
-                        position.get("lon_nhat")
-                        if position.get("lon_nhat") is not None
-                        else "Chưa đo được"
-                    )
-
-                with col3:
-                    st.metric(
-                        "Khoảng cách cuối cùng",
-                        position.get("gia_tri_cuoi")
-                        if position.get("gia_tri_cuoi") is not None
-                        else "Chưa đo được"
-                    )
-
-                st.caption(
-                    "Đơn vị: lần chiều rộng vai. "
-                    "Giá trị càng nhỏ thì tâm cơ thể càng gần vị trí ban đầu."
-                )                
-                st.markdown("### 🏃 Các đợt di chuyển")
-
-                events = movement.get("cac_dot_di_chuyen", [])
-
-                st.write(
-                    f"Tổng số đợt di chuyển: "
-                    f"{movement.get('so_dot_di_chuyen', 0)}"
-                )
-
-                if events:
-                    st.dataframe(
-                        [
-                            {
-                                "Hướng di chuyển": event["huong"],
-                                "Bắt đầu (giây)": event["bat_dau"],
-                                "Kết thúc (giây)": event["ket_thuc"],
-                                "Số khung hình": event["so_khung_hinh"],
-                                "Độ dịch chuyển": event["tong_dich_chuyen"]
-                            }
-                            for event in events
-                        ],
-                        use_container_width=True,
-                        hide_index=True
-                    )
-                else:
-                    st.info("Chưa ghi nhận đợt di chuyển đủ điều kiện.")                
 
                 st.markdown("### 🏃 Hướng di chuyển")
 
