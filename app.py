@@ -1437,18 +1437,43 @@ if video:
                         round(position_values[-1], 4)
                         if position_values else None
                     )
-                }                
+                }  
+                # Xác định trạng thái so với vị trí ban đầu
+                recent_positions = position_values[-5:]
+
+                position_state = "Chưa đủ dữ liệu"
+
+                if len(recent_positions) >= 3:
+                    first_position = recent_positions[0]
+                    last_position = recent_positions[-1]
+
+                    position_change = first_position - last_position
+                    position_range = (
+                        max(recent_positions) - min(recent_positions)
+                    )
+
+                    if (
+                        last_position <= 0.3
+                        and position_range <= 0.08
+                    ):
+                        position_state = "Đã ổn định gần vị trí ban đầu"
+
+                    elif position_change >= 0.08:
+                        position_state = "Đang quay về vị trí ban đầu"
+
+                    elif position_range >= 0.08:
+                        position_state = "Đang di chuyển"
+
+                    else:
+                        position_state = "Ổn định, chưa gần vị trí ban đầu"
+
+                item["position_state"] = position_state                
                 movement_values = [
                     x["center_movement"]
                     for x in player_items
                     if isinstance(x.get("center_movement"), (int, float))
                 ]
 
-                movement_values = [
-                    x["center_movement"]
-                    for x in player_items
-                    if isinstance(x.get("center_movement"), (int, float))
-                ]
 
                 movement_pixels = [
                     x["center_movement_pixels"]
