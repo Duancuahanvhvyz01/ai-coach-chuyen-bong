@@ -2277,6 +2277,24 @@ if video:
                             ready,
                             item.get("direction")
                         )
+                        st.write(
+                            "Góc quay ảnh mẫu:",
+                            reference_result.get("goc_quay")
+                        )
+                        st.write(
+                            "Góc quay video:",
+                            item.get("direction")
+                        )
+                        st.write(
+                            "Góc quay trong tư thế:",
+                            ready.get("goc_quay")
+                        )
+
+                        comparison = compare_ready_posture(
+                            reference_result,
+                            ready,
+                            item.get("direction")
+                        )                        
                         if comparison["trang_thai"] == "Đã so sánh":
                             comparison_rows = []
 
