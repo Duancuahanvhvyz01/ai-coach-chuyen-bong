@@ -255,6 +255,7 @@ def analyze_ready_posture(points, width, height):
         "trang_thai": "Đủ dữ liệu đo",
 
         "do_rong_chan_so_voi_vai": stance_ratio,
+        "goc_quay": detect_body_direction(points, width, height),        
 
         "goc_goi_trai": left_knee_angle,
         "goc_goi_phai": right_knee_angle,
@@ -324,7 +325,19 @@ def compare_ready_posture(reference, student):
         return {
             "trang_thai": "Không đủ dữ liệu để so sánh"
         }
+    reference_angle = reference.get("goc_quay")
+    student_angle = student.get("goc_quay")
 
+    if reference_angle != student_angle:
+        return {
+            "trang_thai": (
+                f"Không thể so sánh trực tiếp: "
+                f"ảnh mẫu quay {reference_angle}, "
+                f"video học sinh quay {student_angle}. "
+                "Cần sử dụng ảnh mẫu và video có góc quay tương đồng."
+            )
+        }
+    
     comparisons = {
         "do_rong_chan_so_voi_vai": "Độ rộng chân",
         "goc_goi_trung_binh": "Góc gối trung bình",
