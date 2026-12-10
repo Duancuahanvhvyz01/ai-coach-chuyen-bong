@@ -263,6 +263,9 @@ def analyze_ready_posture(points, width, height):
         "chenh_lech_goc_goi": knee_difference,
 
         "do_nghieng_than_trong_hinh": torso_lean,
+        "goc_quay": detect_body_direction(
+            points, width, height
+        ),        
 
         "vi_tri_hong_tuong_doi": hip_position_ratio,
 
