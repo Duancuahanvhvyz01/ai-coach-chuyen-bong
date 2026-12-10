@@ -328,19 +328,12 @@ def compare_ready_posture(reference, student, student_angle=None):
         return {
             "trang_thai": "Không đủ dữ liệu để so sánh"
         }
+
     reference_angle = reference.get("goc_quay")
+
     if student_angle is None:
         student_angle = student.get("goc_quay")
-    if reference_angle != student_angle:
-        return {
-            "trang_thai": (
-                f"Không thể so sánh trực tiếp: "
-                f"ảnh mẫu quay {reference_angle}, "
-                f"video học sinh quay {student_angle}. "
-                "Cần sử dụng ảnh mẫu và video có góc quay tương đồng."
-            )
-        }
-    
+
     comparisons = {
         "do_rong_chan_so_voi_vai": "Độ rộng chân",
         "goc_goi_trung_binh": "Góc gối trung bình",
@@ -372,6 +365,11 @@ def compare_ready_posture(reference, student, student_angle=None):
 
     return {
         "trang_thai": "Đã so sánh",
+        "goc_quay_anh_mau": reference_angle,
+        "goc_quay_hoc_sinh": student_angle,
+        "goc_quay_tuong_dong": (
+            reference_angle == student_angle
+        ),
         "chi_tiet": result
     }
 def analyze_arm_posture(points, width, height):
