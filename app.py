@@ -317,7 +317,7 @@ def analyze_reference_image(image):
         height
     )
 
-def compare_ready_posture(reference, student):
+def compare_ready_posture(reference, student, student_angle=None):
     if (
         reference.get("trang_thai") != "Đủ dữ liệu đo"
         or student.get("trang_thai") != "Đủ dữ liệu đo"
@@ -326,8 +326,8 @@ def compare_ready_posture(reference, student):
             "trang_thai": "Không đủ dữ liệu để so sánh"
         }
     reference_angle = reference.get("goc_quay")
-    student_angle = student.get("goc_quay")
-
+    if student_angle is None:
+        student_angle = student.get("goc_quay")
     if reference_angle != student_angle:
         return {
             "trang_thai": (
@@ -2274,9 +2274,9 @@ if video:
 
                         comparison = compare_ready_posture(
                             reference_result,
-                            ready
+                            ready,
+                            item.get("direction")
                         )
-
                         if comparison["trang_thai"] == "Đã so sánh":
                             comparison_rows = []
 
