@@ -1769,7 +1769,17 @@ if video:
                             round(statistics.median(values), 3)
                             if values else None
                         )
+                    goc_quay_values = [
+                        x.get("goc_quay")
+                        for x in valid_ready
+                        if x.get("goc_quay") is not None
+                    ]
 
+                    ready_summary["goc_quay"] = (
+                        statistics.mode(goc_quay_values)
+                        if goc_quay_values else None
+                    )
+                    
                     item["ready_posture"] = ready_summary
                 # Tổng hợp dữ liệu cánh tay
                 # Lọc dữ liệu từng tay độc lập
