@@ -2928,11 +2928,8 @@ if video:
                                 </text>
                             </svg>
                             """
+                            st.html(svg)
 
-                            st.markdown(
-                                svg,
-                                unsafe_allow_html=True
-                            )
                     st.caption(
                         "Biểu đồ thể hiện sự thay đổi tọa độ cổ tay "
                         "theo thời gian. Hai đường biểu diễn hai tay riêng biệt. "
