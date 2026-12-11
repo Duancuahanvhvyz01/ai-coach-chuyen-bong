@@ -2334,24 +2334,28 @@ if video:
                         st.markdown("#### 📋 Góc gối theo thời gian")
 
                         if knee_series:
-                            knee_df = pd.DataFrame(knee_series)
-
-                            knee_df = knee_df.rename(columns={
-                                "frame": "Khung hình",
-                                "timestamp": "Thời gian (giây)",
-                                "goc_goi_trai": "Gối trái (°)",
-                                "goc_goi_phai": "Gối phải (°)",
-                                "goc_goi_trung_binh": "Góc gối trung bình (°)"
-                            })
+                            knee_table = [
+                                {
+                                    "Khung hình": x.get("frame"),
+                                    "Thời gian (giây)": x.get("timestamp"),
+                                    "Gối trái (°)": x.get("goc_goi_trai"),
+                                    "Gối phải (°)": x.get("goc_goi_phai"),
+                                    "Góc gối trung bình (°)": x.get(
+                                        "goc_goi_trung_binh"
+                                    )
+                                }
+                                for x in knee_series
+                            ]
 
                             st.dataframe(
-                                knee_df,
+                                knee_table,
                                 use_container_width=True,
                                 hide_index=True
                             )
                         else:
-                            st.info("Chưa có dữ liệu góc gối theo khung hình.")
-                    
+                            st.info(
+                                "Chưa có dữ liệu góc gối theo khung hình."
+                            )                    
                     # Nhận xét độ rộng chân và khuỵu gối
                     st.markdown("#### 📌 Nhận xét các dấu hiệu tư thế")
 
