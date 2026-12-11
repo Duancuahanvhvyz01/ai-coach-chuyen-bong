@@ -1779,7 +1779,27 @@ if video:
                         statistics.mode(goc_quay_values)
                         if goc_quay_values else None
                     )
-                    
+                    goc_goi_values = [
+                        (x["goc_goi_trai"] + x["goc_goi_phai"]) / 2
+                        for x in valid_ready
+                        if isinstance(x.get("goc_goi_trai"), (int, float))
+                        and isinstance(x.get("goc_goi_phai"), (int, float))
+                    ]
+
+                    ready_summary["goc_goi_trung_binh"] = (
+                        round(statistics.median(goc_goi_values), 2)
+                        if goc_goi_values else None
+                    )
+
+                    ready_summary["goc_goi_nho_nhat"] = (
+                        round(min(goc_goi_values), 2)
+                        if goc_goi_values else None
+                    )
+
+                    ready_summary["goc_goi_lon_nhat"] = (
+                        round(max(goc_goi_values), 2)
+                        if goc_goi_values else None
+                    )                    
                     item["ready_posture"] = ready_summary
                 # Tổng hợp dữ liệu cánh tay
                 # Lọc dữ liệu từng tay độc lập
@@ -2256,6 +2276,33 @@ if video:
                             f"{knee_difference}°"
                             if knee_difference is not None else "Chưa đo"
                         )
+                        st.markdown("#### 📊 Thống kê góc gối")
+
+                        col1, col2, col3 = st.columns(3)
+
+                        with col1:
+                            st.metric(
+                                "Góc gối trung vị",
+                                f'{ready.get("goc_goi_trung_binh")}°'
+                                if ready.get("goc_goi_trung_binh") is not None
+                                else "Chưa đo"
+                            )
+
+                        with col2:
+                            st.metric(
+                                "Góc gối nhỏ nhất",
+                                f'{ready.get("goc_goi_nho_nhat")}°'
+                                if ready.get("goc_goi_nho_nhat") is not None
+                                else "Chưa đo"
+                            )
+
+                        with col3:
+                            st.metric(
+                                "Góc gối lớn nhất",
+                                f'{ready.get("goc_goi_lon_nhat")}°'
+                                if ready.get("goc_goi_lon_nhat") is not None
+                                else "Chưa đo"
+                            )                        
 
                     # Nhận xét độ rộng chân và khuỵu gối
                     st.markdown("#### 📌 Nhận xét các dấu hiệu tư thế")
