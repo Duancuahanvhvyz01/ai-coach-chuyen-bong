@@ -2205,7 +2205,6 @@ if video:
                 st.markdown("### 🧍 Tư thế chuẩn bị")
 
                 ready = item.get("ready_posture", {})
-                st.write("DEBUG ready_posture:", ready)
 
                 if ready.get("trang_thai") == "Đủ dữ liệu đo":
 
