@@ -2813,12 +2813,126 @@ if video:
                         ]
                     }
 
-                    st.line_chart(
-                        chart_data,
-                        x="Thời gian (giây)",
-                        y=["Cổ tay trái", "Cổ tay phải"]
-                    )
+                    # Vẽ biểu đồ SVG, không sử dụng pyarrow
+                    valid_points = [
+                        x for x in history
+                        if isinstance(x.get("timestamp"), (int, float))
+                    ]
 
+                    if len(valid_points) >= 2:
+                        width_svg = 800
+                        height_svg = 320
+                        margin = 45
+
+                        times = [
+                            x["timestamp"] for x in valid_points
+                        ]
+
+                        values = [
+                            x[key]
+                            for x in valid_points
+                            for key in ["left_y", "right_y"]
+                            if isinstance(x.get(key), (int, float))
+                        ]
+
+                        if values:
+                            min_time = min(times)
+                            max_time = max(times)
+                            min_y = min(values)
+                            max_y = max(values)
+
+                            if max_time == min_time:
+                                max_time += 1
+
+                            if max_y == min_y:
+                                max_y += 0.01
+
+                            def make_svg_points(key):
+                                points = []
+
+                                for x in valid_points:
+                                    value = x.get(key)
+
+                                    if not isinstance(value, (int, float)):
+                                        continue
+
+                                    px = margin + (
+                                        (x["timestamp"] - min_time)
+                                        / (max_time - min_time)
+                                    ) * (width_svg - 2 * margin)
+
+                                    py = margin + (
+                                        (value - min_y)
+                                        / (max_y - min_y)
+                                    ) * (height_svg - 2 * margin)
+
+                                    points.append(
+                                        f"{px:.1f},{py:.1f}"
+                                    )
+
+                                return " ".join(points)
+
+                            left_points = make_svg_points("left_y")
+                            right_points = make_svg_points("right_y")
+
+                            svg = f"""
+                            <svg viewBox="0 0 {width_svg} {height_svg}"
+                                 width="100%"
+                                 xmlns="http://www.w3.org/2000/svg">
+
+                                <rect width="100%" height="100%"
+                                      fill="white"/>
+
+                                <line x1="{margin}" y1="{margin}"
+                                      x2="{margin}"
+                                      y2="{height_svg-margin}"
+                                      stroke="black"/>
+
+                                <line x1="{margin}"
+                                      y1="{height_svg-margin}"
+                                      x2="{width_svg-margin}"
+                                      y2="{height_svg-margin}"
+                                      stroke="black"/>
+
+                                <polyline points="{left_points}"
+                                    fill="none"
+                                    stroke="#2196F3"
+                                    stroke-width="2.5"/>
+
+                                <polyline points="{right_points}"
+                                    fill="none"
+                                    stroke="#E67E22"
+                                    stroke-width="2.5"/>
+
+                                <text x="{width_svg/2}" y="305"
+                                      text-anchor="middle"
+                                      font-size="13">
+                                    Thời gian (giây)
+                                </text>
+
+                                <text x="15" y="{height_svg/2}"
+                                      transform="rotate(-90 15 {height_svg/2})"
+                                      text-anchor="middle"
+                                      font-size="13">
+                                    Tọa độ Y
+                                </text>
+
+                                <text x="{width_svg-220}" y="20"
+                                      fill="#2196F3" font-size="13">
+                                    ━ Cổ tay trái
+                                </text>
+
+                                <text x="{width_svg-100}" y="20"
+                                      fill="#E67E22" font-size="13">
+                                    ━ Cổ tay phải
+                                </text>
+                            </svg>
+                            """
+
+                            st.markdown(
+                                svg,
+                                unsafe_allow_html=True
+                            )
                     st.caption(
                         "Biểu đồ thể hiện sự thay đổi tọa độ cổ tay "
                         "theo thời gian. Hai đường biểu diễn hai tay riêng biệt. "
