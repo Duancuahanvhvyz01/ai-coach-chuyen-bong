@@ -2347,10 +2347,33 @@ if video:
                                 for x in knee_series
                             ]
 
-                            st.dataframe(
-                                knee_table,
-                                use_container_width=True,
-                                hide_index=True
+                            table_html = """
+                            <table style="width:100%; border-collapse:collapse;">
+                                <tr>
+                                    <th>Khung hình</th>
+                                    <th>Thời gian (giây)</th>
+                                    <th>Gối trái (°)</th>
+                                    <th>Gối phải (°)</th>
+                                    <th>Góc trung bình (°)</th>
+                                </tr>
+                            """
+
+                            for row in knee_table:
+                                table_html += f"""
+                                <tr>
+                                    <td>{row["Khung hình"]}</td>
+                                    <td>{row["Thời gian (giây)"]}</td>
+                                    <td>{row["Gối trái (°)"]}</td>
+                                    <td>{row["Gối phải (°)"]}</td>
+                                    <td>{row["Góc gối trung bình (°)"]}</td>
+                                </tr>
+                                """
+
+                            table_html += "</table>"
+
+                            st.markdown(
+                                table_html,
+                                unsafe_allow_html=True
                             )
                         else:
                             st.info(
