@@ -1745,6 +1745,31 @@ if video:
                     if x.get("ready_posture", {}).get("trang_thai")
                     == "Đủ dữ liệu đo"
                 ]
+                # Trích xuất góc gối theo từng khung hình
+                knee_angle_series = []
+
+                for x in player_items:
+                    ready_data = x.get("ready_posture", {})
+
+                    left = ready_data.get("goc_goi_trai")
+                    right = ready_data.get("goc_goi_phai")
+
+                    if (
+                        ready_data.get("trang_thai") == "Đủ dữ liệu đo"
+                        and isinstance(left, (int, float))
+                        and isinstance(right, (int, float))
+                    ):
+                        knee_angle_series.append({
+                            "frame": x.get("frame"),
+                            "timestamp": x.get("timestamp"),
+                            "goc_goi_trai": left,
+                            "goc_goi_phai": right,
+                            "goc_goi_trung_binh": round(
+                                (left + right) / 2, 2
+                            )
+                        })
+
+                item["knee_angle_series"] = knee_angle_series                
 
                 if valid_ready:
                     ready_summary = {
@@ -2303,7 +2328,30 @@ if video:
                                 if ready.get("goc_goi_lon_nhat") is not None
                                 else "Chưa đo"
                             )                        
+                        # Dữ liệu góc gối theo từng khung hình
+                        knee_series = item.get("knee_angle_series", [])
 
+                        st.markdown("#### 📋 Góc gối theo thời gian")
+
+                        if knee_series:
+                            knee_df = pd.DataFrame(knee_series)
+
+                            knee_df = knee_df.rename(columns={
+                                "frame": "Khung hình",
+                                "timestamp": "Thời gian (giây)",
+                                "goc_goi_trai": "Gối trái (°)",
+                                "goc_goi_phai": "Gối phải (°)",
+                                "goc_goi_trung_binh": "Góc gối trung bình (°)"
+                            })
+
+                            st.dataframe(
+                                knee_df,
+                                use_container_width=True,
+                                hide_index=True
+                            )
+                        else:
+                            st.info("Chưa có dữ liệu góc gối theo khung hình.")
+                    
                     # Nhận xét độ rộng chân và khuỵu gối
                     st.markdown("#### 📌 Nhận xét các dấu hiệu tư thế")
 
