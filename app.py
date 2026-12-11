@@ -2306,7 +2306,10 @@ if video:
                             ready,
                             item.get("direction")
                         )                        
-                        if comparison["trang_thai"] == "Đã so sánh":
+                        if (
+                            comparison["trang_thai"] == "Đã so sánh"
+                            and comparison.get("goc_quay_tuong_dong")
+                        ):
                             comparison_rows = []
 
                             for key, data in comparison["chi_tiet"].items():
@@ -2332,8 +2335,21 @@ if video:
                                 })
 
                             if comparison_rows:
-                                st.table(comparison_rows)
+                                header = """
+| Thông số | Ảnh mẫu | Học sinh | Chênh lệch |
+|:---|---:|---:|---:|
+"""
+                                rows = ""
 
+                                for row in comparison_rows:
+                                    rows += (
+                                        f'| {row["Thông số"]} '
+                                        f'| {row["Ảnh mẫu"]} '
+                                        f'| {row["Học sinh"]} '
+                                        f'| {row["Chênh lệch"]} |\n'
+                                    )
+
+                                st.markdown(header + rows)
                             st.caption(
                                 "Chênh lệch càng nhỏ nghĩa là thông số "
                                 "càng gần ảnh mẫu. Đây không phải điểm "
@@ -2362,6 +2378,12 @@ if video:
                                 st.info(
                                     "Chưa đủ dữ liệu để đánh giá độ rộng chân."
                                 )
+                        elif comparison["trang_thai"] == "Đã so sánh":
+                            st.warning(
+                                "Góc quay ảnh mẫu và video không tương đồng. "
+                                "Không thực hiện so sánh số liệu để tránh "
+                                "đưa ra nhận xét thiếu chính xác."
+                            )                                
                     # Phân tích và đánh giá tư thế chuẩn bị
                     st.markdown("### 🤖 Phân tích và đánh giá")
 
