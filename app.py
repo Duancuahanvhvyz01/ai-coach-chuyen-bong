@@ -2878,8 +2878,8 @@ if video:
                             svg = f"""
                             <svg viewBox="0 0 {width_svg} {height_svg}"
                                  width="100%"
+                                 height="{height_svg}"
                                  xmlns="http://www.w3.org/2000/svg">
-
                                 <rect width="100%" height="100%"
                                       fill="white"/>
 
@@ -2928,8 +2928,11 @@ if video:
                                 </text>
                             </svg>
                             """
-                            st.html(svg)
-
+                            st.components.v1.html(
+                                svg,
+                                height=height_svg,
+                                scrolling=False
+                            )
                     st.caption(
                         "Biểu đồ thể hiện sự thay đổi tọa độ cổ tay "
                         "theo thời gian. Hai đường biểu diễn hai tay riêng biệt. "
