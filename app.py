@@ -902,7 +902,8 @@ def analyze(path, mode):
                                     "left_time": None,
                                     "right_time": None
                                 },
-                                "arm_history": []
+                                "arm_history": [],
+                                "hip_history": []
                             }
                     # Lưu lại các ID đã xuất hiện
                     seen_ids.update(assigned.values())
@@ -935,6 +936,19 @@ def analyze(path, mode):
                         ready_posture = analyze_ready_posture(
                             person["points"], width, height
                         )
+                        # Lưu vị trí hông theo thời gian
+                        hip_position = ready_posture.get(
+                            "vi_tri_hong_tuong_doi"
+                        )
+
+                        if "hip_history" not in track:
+                            track["hip_history"] = []
+
+                        if hip_position is not None:
+                            track["hip_history"].append({
+                                "timestamp": round(frame_no / fps, 3),
+                                "hip_position": hip_position
+                            })                        
 
                         # Phân tích tư thế cánh tay
                         arm_posture = analyze_arm_posture(
@@ -942,6 +956,19 @@ def analyze(path, mode):
                         )
                         # Theo dõi chuyển động hai cổ tay
                         track = tracks[track_id]
+                        # Lưu vị trí hông theo thời gian
+                        hip_position = ready_posture.get(
+                            "vi_tri_hong_tuong_doi"
+                        )
+
+                        if "hip_history" not in track:
+                            track["hip_history"] = []
+
+                        if hip_position is not None:
+                            track["hip_history"].append({
+                                "timestamp": round(frame_no / fps, 3),
+                                "hip_position": hip_position
+                            })                        
 
                         # Khởi tạo lịch sử nếu chưa có
                         if "arm_history" not in track:
@@ -1372,6 +1399,15 @@ def analyze(path, mode):
                 if item["id"] == track_id:
                     item["arm_history"] = history
                     break
+    # Đưa lịch sử chuyển động hông vào kết quả từng người
+    for track_id, track in tracks.items():
+        hip_history = track.get("hip_history", [])
+
+        if hip_history:
+            for item in reversed(pose_data):
+                if item["id"] == track_id:
+                    item["hip_history"] = hip_history
+                    break                    
     return h264_output, preview, total, detected, sorted(seen_ids), pose_data
 
 # ==============================
@@ -2698,7 +2734,31 @@ if video:
 
                     st.write(
                         f"• Tổng thời gian duỗi gối: {extending_duration:.2f} giây"
-                    )                    
+                    )
+                    # Nhận xét xu hướng chuyển động gối
+                    if bending_count > 0 and holding_count > 0 and extending_count > 0:
+                        st.success(
+                            "Đã ghi nhận đủ ba dấu hiệu chuyển động: "
+                            "khụy gối, giữ tư thế thấp và duỗi gối."
+                        )
+
+                    elif bending_count > 0 and holding_count > 0:
+                        st.info(
+                            "Đã ghi nhận khụy gối và giữ tư thế thấp. "
+                            "Chưa ghi nhận rõ giai đoạn duỗi gối."
+                        )
+
+                    elif bending_count > 0 and extending_count > 0:
+                        st.info(
+                            "Đã ghi nhận xu hướng khụy và duỗi gối. "
+                            "Chưa xác định rõ giai đoạn giữ tư thế thấp."
+                        )
+
+                    else:
+                        st.warning(
+                            "Chưa đủ dữ liệu để nhận diện đầy đủ "
+                            "quá trình khụy, giữ thấp và duỗi gối."
+                        )                    
 
                     st.info(
                         ready.get(
