@@ -1776,6 +1776,14 @@ if video:
                 item["knee_angle_series"] = knee_angle_series
                 # Nhận diện xu hướng chuyển động của gối
                 knee_phase_series = []
+                # Xác định góc gối thấp nhất trong video
+                minimum_knee_angle = (
+                    min(
+                        x["goc_goi_trung_binh"]
+                        for x in knee_angle_series
+                    )
+                    if knee_angle_series else None
+                )                
 
                 for i, point in enumerate(knee_angle_series):
                     # Làm mượt góc gối bằng trung bình các khung hình lân cận
@@ -1813,7 +1821,14 @@ if video:
                                 smoothed_angle - previous_angle, 2
                             )
 
-                            if angle_change <= -5:
+                            if (
+                                minimum_knee_angle is not None
+                                and smoothed_angle <= minimum_knee_angle + 5
+                                and abs(angle_change) < 5
+                            ):
+                                phase = "Đang giữ tư thế thấp"
+
+                            elif angle_change <= -5:
                                 phase = "Đang khụy gối"
 
                             elif angle_change >= 5:
@@ -1821,7 +1836,6 @@ if video:
 
                             else:
                                 phase = "Góc gối tương đối ổn định"
-
                     knee_phase_series.append({
                         "frame": point.get("frame"),
                         "timestamp": point.get("timestamp"),
@@ -1845,10 +1859,10 @@ if video:
 
                     if phase not in [
                         "Đang khụy gối",
+                        "Đang giữ tư thế thấp",
                         "Đang duỗi gối"
                     ]:
                         phase = None
-
                     if phase != current_phase:
                         if (
                             current_phase is not None
