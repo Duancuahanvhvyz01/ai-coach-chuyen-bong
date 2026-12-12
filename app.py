@@ -1888,7 +1888,32 @@ if video:
                         )
                     })
 
-                item["knee_phase_intervals"] = knee_phase_intervals                
+                item["knee_phase_intervals"] = knee_phase_intervals
+                # Gộp các giai đoạn cùng loại nếu khoảng cách ngắn
+                merged_intervals = []
+
+                for phase in knee_phase_intervals:
+                    if (
+                        merged_intervals
+                        and merged_intervals[-1]["giai_doan"]
+                        == phase["giai_doan"]
+                        and phase["bat_dau"]
+                        - merged_intervals[-1]["ket_thuc"] <= 0.25
+                    ):
+                        merged_intervals[-1]["ket_thuc"] = (
+                            phase["ket_thuc"]
+                        )
+
+                        merged_intervals[-1]["thoi_luong"] = round(
+                            merged_intervals[-1]["ket_thuc"]
+                            - merged_intervals[-1]["bat_dau"],
+                            2
+                        )
+
+                    else:
+                        merged_intervals.append(phase.copy())
+
+                item["knee_phase_intervals"] = merged_intervals                
 
                 if valid_ready:
                     ready_summary = {
