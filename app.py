@@ -1925,7 +1925,33 @@ if video:
                         )
                     })
 
-                item["hip_phase_intervals"] = hip_phase_intervals                
+                # Gộp các giai đoạn cùng loại nếu khoảng cách không quá 0.3 giây
+                merged_hip_intervals = []
+
+                for interval in hip_phase_intervals:
+                    if merged_hip_intervals:
+                        previous = merged_hip_intervals[-1]
+
+                        gap = (
+                            interval["bat_dau"]
+                            - previous["ket_thuc"]
+                        )
+
+                        if (
+                            interval["giai_doan"] == previous["giai_doan"]
+                            and 0 <= gap <= 0.3
+                        ):
+                            previous["ket_thuc"] = interval["ket_thuc"]
+                            previous["thoi_luong"] = round(
+                                previous["ket_thuc"]
+                                - previous["bat_dau"],
+                                2
+                            )
+                            continue
+
+                    merged_hip_intervals.append(interval.copy())
+
+                item["hip_phase_intervals"] = merged_hip_intervals
                 # Nhận diện xu hướng chuyển động của gối
                 knee_phase_series = []
                 # Xác định góc gối thấp nhất trong video
