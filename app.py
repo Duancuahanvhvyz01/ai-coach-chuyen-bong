@@ -2008,7 +2008,6 @@ if video:
                         round(max(goc_goi_values), 2)
                         if goc_goi_values else None
                     )                    
-                    item["ready_posture"] = ready_summary
                     # Đánh giá độ rộng chân theo giá trị trung vị
                     stance_ratio = ready_summary.get(
                         "do_rong_chan_so_voi_vai"
@@ -2033,7 +2032,8 @@ if video:
                         else "Chân tương đối duỗi"
                         if average_knee is not None
                         else "Chưa xác định"
-                    )                    
+                    )
+                    item["ready_posture"] = ready_summary                    
                 # Tổng hợp dữ liệu cánh tay
                 # Lọc dữ liệu từng tay độc lập
                 valid_left_arm = [
@@ -2772,7 +2772,29 @@ if video:
                         st.warning(
                             "Chưa đủ dữ liệu để nhận diện đầy đủ "
                             "quá trình khụy, giữ thấp và duỗi gối."
-                        )                    
+                        )
+                    # Tổng hợp dấu hiệu có thể đo trong tiêu chí 1
+                    st.markdown("**📋 Tổng hợp tiêu chí 1:**")
+
+                    if (
+                        stance_assessment
+                        == "Đạt độ rộng chân bằng hoặc lớn hơn vai"
+                        and bending_count > 0
+                        and holding_count > 0
+                    ):
+                        st.info(
+                            "Đã ghi nhận tư thế chân có độ rộng phù hợp, "
+                            "có dấu hiệu khụy gối và giữ tư thế thấp. "
+                            "Cần quan sát trực tiếp để xác nhận các yêu cầu "
+                            "còn lại của tiêu chí."
+                        )
+
+                    else:
+                        st.warning(
+                            "Chưa ghi nhận đầy đủ các dấu hiệu về độ rộng "
+                            "chân, khụy gối và giữ tư thế thấp. "
+                            "Cần kiểm tra lại video để đánh giá chính xác."
+                        )                        
 
                     st.info(
                         ready.get(
