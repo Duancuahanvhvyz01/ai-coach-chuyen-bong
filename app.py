@@ -2106,7 +2106,66 @@ if video:
                         merged_intervals.append(phase.copy())
 
                 item["knee_phase_intervals"] = merged_intervals                
+                # Đối chiếu chuyển động hông và gối
+                hip_knee_comparison = []
 
+                hip_intervals = item.get(
+                    "hip_phase_intervals", []
+                )
+
+                knee_intervals = item.get(
+                    "knee_phase_intervals", []
+                )
+
+                for hip in hip_intervals:
+                    for knee in knee_intervals:
+                        overlap_start = max(
+                            hip["bat_dau"],
+                            knee["bat_dau"]
+                        )
+
+                        overlap_end = min(
+                            hip["ket_thuc"],
+                            knee["ket_thuc"]
+                        )
+
+                        overlap_duration = overlap_end - overlap_start
+
+                        if overlap_duration > 0:
+                            hip_phase = hip["giai_doan"]
+                            knee_phase = knee["giai_doan"]
+
+                            if (
+                                hip_phase == "Hông đang hạ xuống"
+                                and knee_phase == "Đang khụy gối"
+                            ):
+                                assessment = "Hông hạ xuống đồng thời với gối khụy"
+
+                            elif (
+                                hip_phase == "Hông đang nâng lên"
+                                and knee_phase == "Đang duỗi gối"
+                            ):
+                                assessment = "Hông nâng lên đồng thời với gối duỗi"
+
+                            elif (
+                                hip_phase == "Vị trí hông tương đối ổn định"
+                                and knee_phase == "Đang giữ tư thế thấp"
+                            ):
+                                assessment = "Hông và gối cùng duy trì tư thế thấp"
+
+                            else:
+                                assessment = "Chuyển động hông và gối chưa tương ứng"
+
+                            hip_knee_comparison.append({
+                                "bat_dau": round(overlap_start, 2),
+                                "ket_thuc": round(overlap_end, 2),
+                                "thoi_luong": round(overlap_duration, 2),
+                                "giai_doan_hong": hip_phase,
+                                "giai_doan_goi": knee_phase,
+                                "nhan_xet": assessment
+                            })
+
+                item["hip_knee_comparison"] = hip_knee_comparison
                 if valid_ready:
                     ready_summary = {
                         "trang_thai": "Đủ dữ liệu đo"
