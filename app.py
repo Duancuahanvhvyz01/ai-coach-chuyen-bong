@@ -3058,7 +3058,50 @@ if video:
                     st.caption(
                         "Đây là xu hướng thay đổi vị trí hông trên hình ảnh "
                         "2D, không phải phép đo trực tiếp trọng tâm cơ thể."
-                    )                        
+                    )
+                    # Đối chiếu chuyển động hông và gối
+                    st.markdown("**🔄 Đối chiếu chuyển động hông và gối:**")
+
+                    comparison = item.get(
+                        "hip_knee_comparison", []
+                    )
+
+                    if comparison:
+                        for index, phase in enumerate(comparison, 1):
+                            st.write(
+                                f"**Giai đoạn {index}: "
+                                f"{phase['bat_dau']:.2f} – "
+                                f"{phase['ket_thuc']:.2f} giây**"
+                            )
+
+                            st.write(
+                                f"• Chuyển động hông: "
+                                f"{phase['giai_doan_hong']}"
+                            )
+
+                            st.write(
+                                f"• Chuyển động gối: "
+                                f"{phase['giai_doan_goi']}"
+                            )
+
+                            st.write(
+                                f"• Thời gian trùng nhau: "
+                                f"{phase['thoi_luong']:.2f} giây"
+                            )
+
+                            st.info(phase["nhan_xet"])
+
+                    else:
+                        st.warning(
+                            "Chưa ghi nhận khoảng thời gian trùng nhau "
+                            "giữa các giai đoạn chuyển động hông và gối."
+                        )
+
+                    st.caption(
+                        "Kết quả thể hiện sự trùng khớp về thời gian "
+                        "giữa hai chuyển động, không khẳng định trực tiếp "
+                        "học sinh thực hiện đúng kỹ thuật."
+                    )                    
                     # Tổng hợp dấu hiệu có thể đo trong tiêu chí 1
                     st.markdown("**📋 Tổng hợp tiêu chí 1:**")
 
