@@ -2151,8 +2151,10 @@ if video:
                                 hip_phase == "Vị trí hông tương đối ổn định"
                                 and knee_phase == "Đang giữ tư thế thấp"
                             ):
-                                assessment = "Hông và gối cùng duy trì tư thế thấp"
-
+                                assessment = (
+                                    "Hông giữ vị trí tương đối ổn định "
+                                    "trong khi gối duy trì tư thế thấp"
+                                )
                             else:
                                 assessment = "Chuyển động hông và gối chưa tương ứng"
 
