@@ -1812,13 +1812,120 @@ if video:
                         })
 
                 item["hip_position_series"] = hip_position_series
-                print(
-                    "Số mẫu vị trí hông:",
-                    len(hip_position_series)
-                )                
-                st.write(
-                    f"Số mẫu vị trí hông: {len(hip_position_series)}"
-                )                
+                # Nhận diện xu hướng thay đổi vị trí hông
+                hip_phase_series = []
+
+                for i, point in enumerate(hip_position_series):
+                    start = max(0, i - 2)
+                    end = min(len(hip_position_series), i + 3)
+
+                    nearby_positions = [
+                        x["vi_tri_hong"]
+                        for x in hip_position_series[start:end]
+                    ]
+
+                    smoothed_position = statistics.mean(
+                        nearby_positions
+                    )
+
+                    phase = "Chưa xác định"
+                    position_change = None
+
+                    if i >= 3:
+                        previous_start = max(0, i - 5)
+                        previous_end = i - 2
+
+                        previous_positions = [
+                            x["vi_tri_hong"]
+                            for x in hip_position_series[
+                                previous_start:previous_end
+                            ]
+                        ]
+
+                        if previous_positions:
+                            previous_position = statistics.mean(
+                                previous_positions
+                            )
+
+                            position_change = round(
+                                smoothed_position - previous_position,
+                                4
+                            )
+
+                            if position_change > 0.01:
+                                phase = "Hông đang hạ xuống"
+
+                            elif position_change < -0.01:
+                                phase = "Hông đang nâng lên"
+
+                            else:
+                                phase = "Vị trí hông tương đối ổn định"
+
+                    hip_phase_series.append({
+                        "timestamp": point.get("timestamp"),
+                        "vi_tri_hong": point.get("vi_tri_hong"),
+                        "bien_thien_vi_tri": position_change,
+                        "giai_doan": phase
+                    })
+
+                item["hip_phase_series"] = hip_phase_series
+                # Gom các khung hình thành giai đoạn chuyển động của hông
+                hip_phase_intervals = []
+                current_hip_phase = None
+                hip_phase_start = None
+                hip_phase_end = None
+
+                for point in hip_phase_series:
+                    phase = point.get("giai_doan")
+                    timestamp = point.get("timestamp")
+
+                    if phase not in [
+                        "Hông đang hạ xuống",
+                        "Vị trí hông tương đối ổn định",
+                        "Hông đang nâng lên"
+                    ]:
+                        phase = None
+
+                    if phase != current_hip_phase:
+                        if (
+                            current_hip_phase is not None
+                            and hip_phase_start is not None
+                            and hip_phase_end is not None
+                            and hip_phase_end - hip_phase_start >= 0.2
+                        ):
+                            hip_phase_intervals.append({
+                                "giai_doan": current_hip_phase,
+                                "bat_dau": round(hip_phase_start, 2),
+                                "ket_thuc": round(hip_phase_end, 2),
+                                "thoi_luong": round(
+                                    hip_phase_end - hip_phase_start, 2
+                                )
+                            })
+
+                        current_hip_phase = phase
+                        hip_phase_start = timestamp if phase else None
+                        hip_phase_end = timestamp if phase else None
+
+                    elif phase is not None:
+                        hip_phase_end = timestamp
+
+                # Lưu giai đoạn cuối cùng
+                if (
+                    current_hip_phase is not None
+                    and hip_phase_start is not None
+                    and hip_phase_end is not None
+                    and hip_phase_end - hip_phase_start >= 0.2
+                ):
+                    hip_phase_intervals.append({
+                        "giai_doan": current_hip_phase,
+                        "bat_dau": round(hip_phase_start, 2),
+                        "ket_thuc": round(hip_phase_end, 2),
+                        "thoi_luong": round(
+                            hip_phase_end - hip_phase_start, 2
+                        )
+                    })
+
+                item["hip_phase_intervals"] = hip_phase_intervals                
                 # Nhận diện xu hướng chuyển động của gối
                 knee_phase_series = []
                 # Xác định góc gối thấp nhất trong video
@@ -2793,6 +2900,80 @@ if video:
                             "Chưa đủ dữ liệu để nhận diện đầy đủ "
                             "quá trình khụy, giữ thấp và duỗi gối."
                         )
+                    # Thống kê các giai đoạn chuyển động hông
+                    hip_intervals = item.get(
+                        "hip_phase_intervals",
+                        []
+                    )
+
+                    lowering_count = sum(
+                        1 for x in hip_intervals
+                        if x.get("giai_doan") == "Hông đang hạ xuống"
+                    )
+
+                    stable_hip_count = sum(
+                        1 for x in hip_intervals
+                        if x.get("giai_doan")
+                        == "Vị trí hông tương đối ổn định"
+                    )
+
+                    raising_count = sum(
+                        1 for x in hip_intervals
+                        if x.get("giai_doan") == "Hông đang nâng lên"
+                    )
+
+                    lowering_duration = sum(
+                        x.get("thoi_luong", 0)
+                        for x in hip_intervals
+                        if x.get("giai_doan") == "Hông đang hạ xuống"
+                    )
+
+                    stable_hip_duration = sum(
+                        x.get("thoi_luong", 0)
+                        for x in hip_intervals
+                        if x.get("giai_doan")
+                        == "Vị trí hông tương đối ổn định"
+                    )
+
+                    raising_duration = sum(
+                        x.get("thoi_luong", 0)
+                        for x in hip_intervals
+                        if x.get("giai_doan") == "Hông đang nâng lên"
+                    )
+
+                    st.markdown("**📊 Phân tích chuyển động hông:**")
+
+                    st.write(
+                        f"• Số giai đoạn hông hạ xuống: {lowering_count}"
+                    )
+
+                    st.write(
+                        f"• Số giai đoạn giữ vị trí hông: {stable_hip_count}"
+                    )
+
+                    st.write(
+                        f"• Số giai đoạn hông nâng lên: {raising_count}"
+                    )
+
+                    st.write(
+                        f"• Tổng thời gian hông hạ xuống: "
+                        f"{lowering_duration:.2f} giây"
+                    )
+
+                    st.write(
+                        f"• Tổng thời gian giữ vị trí hông: "
+                        f"{stable_hip_duration:.2f} giây"
+                    )
+
+                    st.write(
+                        f"• Tổng thời gian hông nâng lên: "
+                        f"{raising_duration:.2f} giây"
+                    )
+
+                    st.caption(
+                        "Đây là xu hướng thay đổi vị trí hông trên hình ảnh "
+                        "2D, không phải phép đo trực tiếp trọng tâm cơ thể."
+                    )                        
                     # Tổng hợp dấu hiệu có thể đo trong tiêu chí 1
                     st.markdown("**📋 Tổng hợp tiêu chí 1:**")
 
