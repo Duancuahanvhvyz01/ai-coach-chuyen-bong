@@ -2131,7 +2131,7 @@ if video:
 
                         overlap_duration = overlap_end - overlap_start
 
-                        if overlap_duration > 0,2:
+                        if overlap_duration >= 0,2:
                             hip_phase = hip["giai_doan"]
                             knee_phase = knee["giai_doan"]
 
