@@ -1799,6 +1799,22 @@ if video:
                         })
 
                 item["knee_angle_series"] = knee_angle_series
+                # Trích xuất vị trí hông theo từng khung hình
+                hip_position_series = []
+
+                for point in item.get("hip_history", []):
+                    hip_position = point.get("hip_position")
+
+                    if isinstance(hip_position, (int, float)):
+                        hip_position_series.append({
+                            "timestamp": point.get("timestamp"),
+                            "vi_tri_hong": hip_position
+                        })
+
+                item["hip_position_series"] = hip_position_series
+                st.write(
+                    f"Số mẫu vị trí hông: {len(hip_position_series)}"
+                )                
                 # Nhận diện xu hướng chuyển động của gối
                 knee_phase_series = []
                 # Xác định góc gối thấp nhất trong video
