@@ -2009,6 +2009,31 @@ if video:
                         if goc_goi_values else None
                     )                    
                     item["ready_posture"] = ready_summary
+                    # Đánh giá độ rộng chân theo giá trị trung vị
+                    stance_ratio = ready_summary.get(
+                        "do_rong_chan_so_voi_vai"
+                    )
+
+                    ready_summary["danh_gia_do_rong_chan"] = (
+                        "Đạt độ rộng chân bằng hoặc lớn hơn vai"
+                        if stance_ratio is not None and stance_ratio >= 1.0
+                        else "Chân hẹp hơn vai"
+                        if stance_ratio is not None
+                        else "Chưa xác định"
+                    )
+
+                    # Đánh giá dấu hiệu khuỵu gối
+                    average_knee = ready_summary.get(
+                        "goc_goi_trung_binh"
+                    )
+
+                    ready_summary["danh_gia_khuỵu_goi"] = (
+                        "Có dấu hiệu khuỵu gối"
+                        if average_knee is not None and average_knee < 170
+                        else "Chân tương đối duỗi"
+                        if average_knee is not None
+                        else "Chưa xác định"
+                    )                    
                 # Tổng hợp dữ liệu cánh tay
                 # Lọc dữ liệu từng tay độc lập
                 valid_left_arm = [
