@@ -1832,7 +1832,63 @@ if video:
                         "giai_doan": phase
                     })
 
-                item["knee_phase_series"] = knee_phase_series                
+                item["knee_phase_series"] = knee_phase_series  
+                # Gom các khung hình thành giai đoạn chuyển động
+                knee_phase_intervals = []
+                current_phase = None
+                phase_start = None
+                phase_end = None
+
+                for point in knee_phase_series:
+                    phase = point.get("giai_doan")
+                    timestamp = point.get("timestamp")
+
+                    if phase not in [
+                        "Đang khụy gối",
+                        "Đang duỗi gối"
+                    ]:
+                        phase = None
+
+                    if phase != current_phase:
+                        if (
+                            current_phase is not None
+                            and phase_start is not None
+                            and phase_end is not None
+                            and phase_end - phase_start >= 0.2
+                        ):
+                            knee_phase_intervals.append({
+                                "giai_doan": current_phase,
+                                "bat_dau": round(phase_start, 2),
+                                "ket_thuc": round(phase_end, 2),
+                                "thoi_luong": round(
+                                    phase_end - phase_start, 2
+                                )
+                            })
+
+                        current_phase = phase
+                        phase_start = timestamp if phase else None
+                        phase_end = timestamp if phase else None
+
+                    elif phase is not None:
+                        phase_end = timestamp
+
+                # Lưu giai đoạn cuối cùng
+                if (
+                    current_phase is not None
+                    and phase_start is not None
+                    and phase_end is not None
+                    and phase_end - phase_start >= 0.2
+                ):
+                    knee_phase_intervals.append({
+                        "giai_doan": current_phase,
+                        "bat_dau": round(phase_start, 2),
+                        "ket_thuc": round(phase_end, 2),
+                        "thoi_luong": round(
+                            phase_end - phase_start, 2
+                        )
+                    })
+
+                item["knee_phase_intervals"] = knee_phase_intervals                
 
                 if valid_ready:
                     ready_summary = {
@@ -2498,6 +2554,33 @@ if video:
                         else:
                             st.info(
                                 "Chưa có dữ liệu nhận diện giai đoạn chuyển động."
+                            )  
+                        # Hiển thị các giai đoạn chuyển động đã gom
+                        intervals = item.get(
+                            "knee_phase_intervals", []
+                        )
+
+                        st.markdown("#### 📌 Tổng hợp giai đoạn chuyển động")
+
+                        if intervals:
+                            for index, phase in enumerate(intervals, 1):
+                                st.write(
+                                    f"**Giai đoạn {index}: "
+                                    f"{phase['giai_doan']}**"
+                                )
+
+                                st.write(
+                                    f"- Bắt đầu: {phase['bat_dau']} giây"
+                                )
+                                st.write(
+                                    f"- Kết thúc: {phase['ket_thuc']} giây"
+                                )
+                                st.write(
+                                    f"- Thời lượng: {phase['thoi_luong']} giây"
+                                )
+                        else:
+                            st.info(
+                                "Chưa phát hiện giai đoạn khụy hoặc duỗi gối liên tục."
                             )                            
                     # Nhận xét độ rộng chân và khuỵu gối
                     st.markdown("#### 📌 Nhận xét các dấu hiệu tư thế")
