@@ -2437,7 +2437,62 @@ if video:
                         else:
                             st.info(
                                 "Chưa có dữ liệu góc gối theo khung hình."
-                            )                    
+                            )  
+                        # Dữ liệu nhận diện giai đoạn chuyển động của gối
+                        knee_phase_series = item.get(
+                            "knee_phase_series", []
+                        )
+
+                        st.markdown("#### 🔄 Nhận diện giai đoạn chuyển động")
+
+                        if knee_phase_series:
+                            phase_table = [
+                                {
+                                    "Khung hình": x.get("frame"),
+                                    "Thời gian (giây)": x.get("timestamp"),
+                                    "Góc gối trung bình (°)": x.get(
+                                        "goc_goi_trung_binh"
+                                    ),
+                                    "Biến thiên góc (°)": x.get(
+                                        "bien_thien_goc"
+                                    ),
+                                    "Giai đoạn": x.get("giai_doan")
+                                }
+                                for x in knee_phase_series
+                            ]
+
+                            phase_html = """
+                            <table style="width:100%; border-collapse:collapse;">
+                                <tr>
+                                    <th>Khung hình</th>
+                                    <th>Thời gian (giây)</th>
+                                    <th>Góc gối (°)</th>
+                                    <th>Biến thiên (°)</th>
+                                    <th>Giai đoạn</th>
+                                </tr>
+                            """
+
+                            for row in phase_table:
+                                phase_html += f"""
+                                <tr>
+                                    <td>{row["Khung hình"]}</td>
+                                    <td>{row["Thời gian (giây)"]}</td>
+                                    <td>{row["Góc gối trung bình (°)"]}</td>
+                                    <td>{row["Biến thiên góc (°)"]}</td>
+                                    <td>{row["Giai đoạn"]}</td>
+                                </tr>
+                                """
+
+                            phase_html += "</table>"
+
+                            st.markdown(
+                                phase_html,
+                                unsafe_allow_html=True
+                            )
+                        else:
+                            st.info(
+                                "Chưa có dữ liệu nhận diện giai đoạn chuyển động."
+                            )                            
                     # Nhận xét độ rộng chân và khuỵu gối
                     st.markdown("#### 📌 Nhận xét các dấu hiệu tư thế")
 
