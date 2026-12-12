@@ -1769,7 +1769,66 @@ if video:
                             )
                         })
 
-                item["knee_angle_series"] = knee_angle_series                
+                item["knee_angle_series"] = knee_angle_series
+                # Nhận diện xu hướng chuyển động của gối
+                knee_phase_series = []
+
+                for i, point in enumerate(knee_angle_series):
+                    # Làm mượt góc gối bằng trung bình các khung hình lân cận
+                    start = max(0, i - 2)
+                    end = min(len(knee_angle_series), i + 3)
+
+                    nearby_angles = [
+                        x["goc_goi_trung_binh"]
+                        for x in knee_angle_series[start:end]
+                    ]
+
+                    smoothed_angle = statistics.mean(nearby_angles)
+
+                    phase = "Chưa xác định"
+                    angle_change = None
+
+                    # So sánh với dữ liệu trước đó
+                    if i >= 3:
+                        previous_start = max(0, i - 5)
+                        previous_end = min(len(knee_angle_series), i - 2)
+
+                        previous_angles = [
+                            x["goc_goi_trung_binh"]
+                            for x in knee_angle_series[
+                                previous_start:previous_end
+                            ]
+                        ]
+
+                        if previous_angles:
+                            previous_angle = statistics.mean(
+                                previous_angles
+                            )
+
+                            angle_change = round(
+                                smoothed_angle - previous_angle, 2
+                            )
+
+                            if angle_change <= -5:
+                                phase = "Đang khụy gối"
+
+                            elif angle_change >= 5:
+                                phase = "Đang duỗi gối"
+
+                            else:
+                                phase = "Góc gối tương đối ổn định"
+
+                    knee_phase_series.append({
+                        "frame": point.get("frame"),
+                        "timestamp": point.get("timestamp"),
+                        "goc_goi_trung_binh": point.get(
+                            "goc_goi_trung_binh"
+                        ),
+                        "bien_thien_goc": angle_change,
+                        "giai_doan": phase
+                    })
+
+                item["knee_phase_series"] = knee_phase_series                
 
                 if valid_ready:
                     ready_summary = {
