@@ -1912,7 +1912,7 @@ if video:
                         and merged_intervals[-1]["giai_doan"]
                         == phase["giai_doan"]
                         and phase["bat_dau"]
-                        - merged_intervals[-1]["ket_thuc"] <= 0.25
+                        - merged_intervals[-1]["ket_thuc"] <= 0.3
                     ):
                         merged_intervals[-1]["ket_thuc"] = (
                             phase["ket_thuc"]
