@@ -936,6 +936,8 @@ def analyze(path, mode):
                         ready_posture = analyze_ready_posture(
                             person["points"], width, height
                         )
+                        track = tracks[track_id]
+                        
                         # Lưu vị trí hông theo thời gian
                         hip_position = ready_posture.get(
                             "vi_tri_hong_tuong_doi"
@@ -955,20 +957,7 @@ def analyze(path, mode):
                             person["points"], width, height
                         )
                         # Theo dõi chuyển động hai cổ tay
-                        track = tracks[track_id]
-                        # Lưu vị trí hông theo thời gian
-                        hip_position = ready_posture.get(
-                            "vi_tri_hong_tuong_doi"
-                        )
-
-                        if "hip_history" not in track:
-                            track["hip_history"] = []
-
-                        if hip_position is not None:
-                            track["hip_history"].append({
-                                "timestamp": round(frame_no / fps, 3),
-                                "hip_position": hip_position
-                            })                        
+                        
 
                         # Khởi tạo lịch sử nếu chưa có
                         if "arm_history" not in track:
