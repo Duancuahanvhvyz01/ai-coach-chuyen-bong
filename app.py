@@ -13,7 +13,11 @@ from pathlib import Path
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 from PIL import Image, ImageDraw, ImageFont
-st.set_page_config(page_title="AI Coach", page_icon="🏐")
+st.set_page_config(
+    page_title="AI Coach",
+    page_icon="🏐",
+    layout="wide"
+)
 REFERENCE_IMAGE_PATH = Path(__file__).parent / "ảnh tuthecbi.jpg"
 
 reference_image = None
