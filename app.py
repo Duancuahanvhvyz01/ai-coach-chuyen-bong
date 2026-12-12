@@ -2168,7 +2168,27 @@ if video:
                             })
 
                 item["hip_knee_comparison"] = hip_knee_comparison
-                if valid_ready:
+                # Thống kê kết quả đối chiếu hông và gối
+                corresponding_count = sum(
+                    1 for x in hip_knee_comparison
+                    if x.get("nhan_xet") in [
+                        "Hông hạ xuống đồng thời với gối khụy",
+                        "Hông nâng lên đồng thời với gối duỗi",
+                        "Hông giữ vị trí tương đối ổn định trong khi gối duy trì tư thế thấp"
+                    ]
+                )
+
+                not_corresponding_count = (
+                    len(hip_knee_comparison) - corresponding_count
+                )
+
+                item["hip_knee_summary"] = {
+                    "so_giai_doan_tuong_ung": corresponding_count,
+                    "so_giai_doan_chua_tuong_ung": not_corresponding_count
+                }
+
+                if valid_ready:                
+
                     ready_summary = {
                         "trang_thai": "Đủ dữ liệu đo"
                     }
@@ -3099,6 +3119,24 @@ if video:
                             "giữa các giai đoạn chuyển động hông và gối."
                         )
 
+                    # Tổng kết đối chiếu chuyển động hông và gối
+                    hip_knee_summary = item.get(
+                        "hip_knee_summary", {}
+                    )
+
+                    st.markdown("**📋 Tổng kết đối chiếu:**")
+
+                    st.write(
+                        f"• Số giai đoạn có chuyển động trùng khớp "
+                        f"theo quy tắc: "
+                        f"{hip_knee_summary.get('so_giai_doan_tuong_ung', 0)}"
+                    )
+
+                    st.write(
+                        f"• Số giai đoạn chưa trùng khớp "
+                        f"theo quy tắc: "
+                        f"{hip_knee_summary.get('so_giai_doan_chua_tuong_ung', 0)}"
+                    )                    
                     st.caption(
                         "Kết quả thể hiện sự trùng khớp về thời gian "
                         "giữa hai chuyển động, không khẳng định trực tiếp "
