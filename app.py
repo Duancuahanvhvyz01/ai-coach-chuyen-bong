@@ -1812,6 +1812,10 @@ if video:
                         })
 
                 item["hip_position_series"] = hip_position_series
+                print(
+                    "Số mẫu vị trí hông:",
+                    len(hip_position_series)
+                )                
                 st.write(
                     f"Số mẫu vị trí hông: {len(hip_position_series)}"
                 )                
