@@ -2636,6 +2636,69 @@ if video:
 
                     st.write(f"• **Độ rộng chân:** {stance_assessment}")
                     st.write(f"• **Đầu gối:** {knee_assessment}")
+                    # Nhận xét quá trình khụy, giữ thấp và duỗi gối
+                    knee_intervals = item.get(
+                        "knee_phase_intervals",
+                        []
+                    )
+
+                    bending_count = sum(
+                        1 for x in knee_intervals
+                        if x.get("giai_doan") == "Đang khụy gối"
+                    )
+
+                    holding_count = sum(
+                        1 for x in knee_intervals
+                        if x.get("giai_doan") == "Đang giữ tư thế thấp"
+                    )
+
+                    extending_count = sum(
+                        1 for x in knee_intervals
+                        if x.get("giai_doan") == "Đang duỗi gối"
+                    )
+
+                    st.markdown("**📊 Phân tích chuyển động gối:**")
+
+                    st.write(
+                        f"• Số giai đoạn khụy gối: {bending_count}"
+                    )
+
+                    st.write(
+                        f"• Số giai đoạn giữ tư thế thấp: {holding_count}"
+                    )
+
+                    st.write(
+                        f"• Số giai đoạn duỗi gối: {extending_count}"
+                    )
+                    bending_duration = sum(
+                        x.get("thoi_luong", 0)
+                        for x in knee_intervals
+                        if x.get("giai_doan") == "Đang khụy gối"
+                    )
+
+                    holding_duration = sum(
+                        x.get("thoi_luong", 0)
+                        for x in knee_intervals
+                        if x.get("giai_doan") == "Đang giữ tư thế thấp"
+                    )
+
+                    extending_duration = sum(
+                        x.get("thoi_luong", 0)
+                        for x in knee_intervals
+                        if x.get("giai_doan") == "Đang duỗi gối"
+                    )
+
+                    st.write(
+                        f"• Tổng thời gian khụy gối: {bending_duration:.2f} giây"
+                    )
+
+                    st.write(
+                        f"• Tổng thời gian giữ tư thế thấp: {holding_duration:.2f} giây"
+                    )
+
+                    st.write(
+                        f"• Tổng thời gian duỗi gối: {extending_duration:.2f} giây"
+                    )                    
 
                     st.info(
                         ready.get(
