@@ -2430,9 +2430,10 @@ if video:
 
                             table_html += "</table>"
 
-                            st.markdown(
+                            st.components.v1.html(
                                 table_html,
-                                unsafe_allow_html=True
+                                height=500,
+                                scrolling=True
                             )
                         else:
                             st.info(
