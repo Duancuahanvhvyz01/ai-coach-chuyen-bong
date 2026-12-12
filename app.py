@@ -1823,7 +1823,7 @@ if video:
 
                             if (
                                 minimum_knee_angle is not None
-                                and smoothed_angle <= minimum_knee_angle + 5
+                                and smoothed_angle <= minimum_knee_angle + 15
                                 and abs(angle_change) < 5
                             ):
                                 phase = "Đang giữ tư thế thấp"
