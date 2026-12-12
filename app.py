@@ -2485,9 +2485,10 @@ if video:
 
                             phase_html += "</table>"
 
-                            st.markdown(
+                            st.components.v1.html(
                                 phase_html,
-                                unsafe_allow_html=True
+                                height=500,
+                                scrolling=True
                             )
                         else:
                             st.info(
