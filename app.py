@@ -3137,7 +3137,9 @@ if video:
                 stance_ratio_summary = ready.get(
                     "do_rong_chan_so_voi_vai"
                 )
-
+                st.text(
+                    f"Kiểm tra số đo chân học sinh: {stance_ratio_summary}"
+                )
                 # Lấy số đo độ rộng chân của video thầy
                 teacher_stance_ratio = reference_ready.get(
                     "do_rong_chan_so_voi_vai"
