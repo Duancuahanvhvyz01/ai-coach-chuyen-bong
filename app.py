@@ -341,10 +341,8 @@ def compare_ready_posture(reference, student, student_angle=None):
     comparisons = {
         "do_rong_chan_so_voi_vai": "Độ rộng chân",
         "goc_goi_trung_binh": "Góc gối trung bình",
-        "do_nghieng_than_trong_hinh": "Độ nghiêng thân",
         "vi_tri_hong_tuong_doi": "Vị trí hông"
     }
-
     result = {}
 
     for key, label in comparisons.items():
@@ -1450,10 +1448,9 @@ if reference_image is not None:
         )
 
         st.write(
-            "Độ nghiêng thân:",
+            "Độ lệch ngang giữa tâm vai và tâm hông trên ảnh (độ):",
             reference_result["do_nghieng_than_trong_hinh"]
         )
-
         st.write(
             "Vị trí hông tương đối:",
             reference_result["vi_tri_hong_tuong_doi"]
@@ -2722,10 +2719,9 @@ if video:
                     with col4:
                         torso = ready.get("do_nghieng_than_trong_hinh")
                         st.metric(
-                            "Độ nghiêng thân trên ảnh",
+                            "Độ lệch ngang tâm vai - tâm hông",
                             f"{torso}°" if torso is not None else "Chưa đo"
                         )
-
                     col5, col6 = st.columns(2)
 
                     with col5:
@@ -3210,10 +3206,7 @@ if video:
 
                                 unit = (
                                     "°"
-                                    if key in (
-                                        "goc_goi_trung_binh",
-                                        "do_nghieng_than_trong_hinh"
-                                    )
+                                    if key == "goc_goi_trung_binh"
                                     else ""
                                 )
 
@@ -3328,9 +3321,10 @@ if video:
 
                         if torso is not None:
                             comments.append(
-                                f"Độ nghiêng thân trong hình chiếu 2D là {torso}°. "
-                                "Thông số này chưa đủ để kết luận thân người "
-                                "đang nghiêng về phía trước."
+                                f"Độ lệch ngang giữa tâm vai và tâm hông "
+                                f"trên ảnh 2D là {torso}°. "
+                                "Thông số này chỉ phản ánh hình chiếu trên ảnh, "
+                                "không xác định được thân người nghiêng về phía trước."
                             )
 
                         if comments:
