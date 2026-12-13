@@ -147,11 +147,28 @@ def analyze_ready_posture(points, width, height):
         left_ankle.x - right_ankle.x
     ) * width
 
+    # Đo tỉ lệ độ rộng chân so với vai
     stance_ratio = (
         round(ankle_width / shoulder_width, 2)
         if shoulder_width > 1 else None
     )
 
+    # Xác định hướng cơ thể để kiểm tra độ tin cậy phép đo
+    body_direction = detect_body_direction(
+        points, width, height
+    )
+
+    stance_measurement_quality = (
+        "Phù hợp"
+        if body_direction == "Gần chính diện"
+        else "Có ảnh hưởng góc quay"
+        if body_direction in [
+            "Góc chéo",
+            "Gần nghiêng ngang",
+            "Nghiêng ngang"
+        ]
+        else "Không xác định"
+    )
     # Góc hai đầu gối
     left_knee_angle = calculate_angle(
         left_hip, left_knee, left_ankle
@@ -236,8 +253,8 @@ def analyze_ready_posture(points, width, height):
         "trang_thai": "Đủ dữ liệu đo",
 
         "do_rong_chan_so_voi_vai": stance_ratio,
-        "goc_quay": detect_body_direction(points, width, height),        
-
+        "goc_quay": body_direction,
+        "chat_luong_do_do_rong_chan": stance_measurement_quality,
         "goc_goi_trai": left_knee_angle,
         "goc_goi_phai": right_knee_angle,
         "goc_goi_trung_binh": average_knee,
@@ -3020,51 +3037,73 @@ if video:
 
                     goc_quay_summary = ready.get("goc_quay")
 
-                    stance_ratio_summary = ready.get(
-                        "do_rong_chan_so_voi_vai"
+                stance_ratio_summary = ready.get(
+                    "do_rong_chan_so_voi_vai"
+                )
+
+                stance_quality_summary = ready.get(
+                    "chat_luong_do_do_rong_chan",
+                    "Không xác định"
+                )
+
+                knee_angle_summary = ready.get(
+                    "goc_goi_trung_binh"
+                )
+
+                torso_lean_summary = ready.get(
+                    "do_nghieng_than_trong_hinh"
+                )
+
+                hip_position_summary = ready.get(
+                    "vi_tri_hong_tuong_doi"
+                )
+
+                # Hiển thị các thông số đã đo
+                if stance_ratio_summary is not None:
+                    st.write(
+                        f"• Tỉ lệ độ rộng chân so với vai: "
+                        f"{stance_ratio_summary}"
                     )
 
-                    knee_angle_summary = ready.get(
-                        "goc_goi_trung_binh"
-                    )
-
-                    torso_lean_summary = ready.get(
-                        "do_nghieng_than_trong_hinh"
-                    )
-
-                    hip_position_summary = ready.get(
-                        "vi_tri_hong_tuong_doi"
-                    )
-
-                    # Hiển thị các thông số đã đo
-                    if stance_ratio_summary is not None:
-                        st.write(
-                            f"• Tỉ lệ độ rộng chân so với vai: "
-                            f"{stance_ratio_summary}"
+                    if stance_quality_summary == "Phù hợp":
+                        st.success(
+                            "Góc quay phù hợp hơn để quan sát "
+                            "độ rộng chân."
+                        )
+                    elif stance_quality_summary == "Có ảnh hưởng góc quay":
+                        st.warning(
+                            "Đã đo được độ rộng chân, nhưng góc quay "
+                            "có thể làm sai lệch tỉ lệ trên ảnh 2D. "
+                            "Chưa thể dùng số đo này để kết luận "
+                            "chân rộng bằng hoặc hơn vai."
                         )
                     else:
-                        st.write("• Độ rộng chân: Chưa đủ dữ liệu đo")
-
-                    if knee_angle_summary is not None:
-                        st.write(
-                            f"• Góc gối trung bình: "
-                            f"{knee_angle_summary}°"
+                        st.warning(
+                            "Chưa xác định được độ tin cậy của "
+                            "phép đo độ rộng chân."
                         )
-                    else:
-                        st.write("• Góc gối: Chưa đủ dữ liệu đo")
+                else:
+                    st.write("• Độ rộng chân: Chưa đủ dữ liệu đo")
 
-                    if torso_lean_summary is not None:
-                        st.write(
-                            f"• Độ lệch thân trên hình chiếu 2D: "
-                            f"{torso_lean_summary}°"
-                        )
+                if knee_angle_summary is not None:
+                    st.write(
+                        f"• Góc gối trung bình: "
+                        f"{knee_angle_summary}°"
+                    )
+                else:
+                    st.write("• Góc gối: Chưa đủ dữ liệu đo")
 
-                    if hip_position_summary is not None:
-                        st.write(
-                            f"• Vị trí hông tương đối trên hình 2D: "
-                            f"{hip_position_summary}"
-                        )
+                if torso_lean_summary is not None:
+                    st.write(
+                        f"• Độ lệch thân trên hình chiếu 2D: "
+                        f"{torso_lean_summary}°"
+                    )
 
+                if hip_position_summary is not None:
+                    st.write(
+                        f"• Vị trí hông tương đối trên hình 2D: "
+                        f"{hip_position_summary}"
+                    )
                     # ĐÁNH GIÁ 5 NỘI DUNG TIÊU CHÍ 1
                     st.markdown("#### 📋 Đánh giá 5 nội dung tiêu chí 1")
 
@@ -3074,36 +3113,45 @@ if video:
 
                     danh_gia_tieu_chi_1 = []
 
-                    # 1. Độ rộng chân
-                    st.markdown("**1. Hai chân rộng bằng hoặc hơn vai**")
+                # 1. Độ rộng chân
+                st.markdown("**1. Hai chân rộng bằng hoặc hơn vai**")
 
-                    if (
-                        stance_ratio_summary is None
-                        or goc_quay_summary != "Gần chính diện"
-                    ):
-                        st.warning(
-                            "CHƯA ĐỦ DỮ LIỆU: Cần video gần chính diện "
-                            "và có số đo độ rộng chân hợp lệ."
-                        )
-                        danh_gia_tieu_chi_1.append(
-                            "CHƯA ĐỦ DỮ LIỆU"
-                        )
+                if stance_ratio_summary is None:
+                    st.warning(
+                        "CHƯA ĐỦ DỮ LIỆU: Không đo được "
+                        "độ rộng chân hoặc độ rộng vai."
+                    )
+                    danh_gia_tieu_chi_1.append(
+                        "CHƯA ĐỦ DỮ LIỆU"
+                    )
 
-                    elif stance_ratio_summary >= 1.0:
-                        st.success(
-                            "ĐẠT: Tỉ lệ độ rộng chân so với vai là "
-                            f"{stance_ratio_summary}, bằng hoặc lớn hơn 1."
-                        )
-                        danh_gia_tieu_chi_1.append("ĐẠT")
+                elif stance_quality_summary != "Phù hợp":
+                    st.warning(
+                        "CHƯA ĐỦ CƠ SỞ KẾT LUẬN: Tỉ lệ đo được là "
+                        f"{stance_ratio_summary}, nhưng hướng quay "
+                        f"({goc_quay_summary}) có thể làm sai lệch "
+                        "phép đo trên ảnh 2D. Cần quan sát trực tiếp "
+                        "để xác nhận."
+                    )
+                    danh_gia_tieu_chi_1.append(
+                        "CHƯA ĐỦ DỮ LIỆU"
+                    )
 
-                    else:
-                        st.error(
-                            "CHƯA ĐẠT: Tỉ lệ độ rộng chân so với vai là "
-                            f"{stance_ratio_summary}, nhỏ hơn 1."
-                        )
-                        danh_gia_tieu_chi_1.append("CHƯA ĐẠT")
+                elif stance_ratio_summary >= 1.0:
+                    st.success(
+                        "ĐẠT: Tỉ lệ độ rộng chân so với vai là "
+                        f"{stance_ratio_summary}, bằng hoặc lớn hơn 1."
+                    )
+                    danh_gia_tieu_chi_1.append("ĐẠT")
 
-                    # 2. Khụy gối
+                else:
+                    st.error(
+                        "CHƯA ĐẠT: Tỉ lệ độ rộng chân so với vai là "
+                        f"{stance_ratio_summary}, nhỏ hơn 1."
+                    )
+                    danh_gia_tieu_chi_1.append("CHƯA ĐẠT")
+
+                # 2. Khụy gối
                     st.markdown("**2. Hai gối khụy xuống hợp lý**")
 
                     knee_intervals = item.get(
