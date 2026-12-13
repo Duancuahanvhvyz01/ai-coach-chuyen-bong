@@ -3193,13 +3193,6 @@ if video:
                         "do_rong_chan_so_voi_vai"
                     )
 
-                    st.markdown("#### 🤖 Đánh giá độ rộng chân")
-
-                    if stance_ratio is not None:
-                        st.write(
-                            f"Tỉ lệ độ rộng chân so với vai: "
-                            f"{stance_ratio}"
-                        )
 
                         if goc_quay_summary == "Gần chính diện":
                             st.warning(
