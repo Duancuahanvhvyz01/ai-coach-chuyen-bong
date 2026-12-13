@@ -3178,11 +3178,13 @@ if video:
                     )
 
                     valid_knee_angles = [
-                        x.get("average")
+                        x.get("goc_goi_trung_binh")
                         for x in knee_series
-                        if isinstance(x.get("average"), (int, float))
+                        if isinstance(
+                            x.get("goc_goi_trung_binh"),
+                            (int, float)
+                        )
                     ]
-
                     if valid_knee_angles:
                         minimum_knee_angle = round(
                             min(valid_knee_angles), 2
