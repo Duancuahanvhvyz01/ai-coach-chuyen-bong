@@ -2321,27 +2321,27 @@ if video:
                 item["ti_le_nhan_dien"] = round(
                     len(valid_ready) / len(player_items) * 100, 1
                 ) if player_items else 0
-            # Kiểm tra trạng thái lưu video tham chiếu
-            st.write("🔍 KIỂM TRA LƯU VIDEO THẦY")
-            st.write(
-                "Checkbox:",
-                st.session_state.get("is_reference_video", False)
-            )
-            st.write(
-                "Có dữ liệu tổng hợp:",
-                bool(latest_by_id)
-            )
-            st.write(
-                "Số người chơi:",
-                len(latest_by_id)
-            )
 
+            # Lưu kết quả tổng hợp video thầy làm mẫu
             if st.session_state.get("is_reference_video", False):
                 st.session_state.reference_summary = latest_by_id
 
                 st.success(
                     "Đã lưu đầy đủ kết quả phân tích video thầy làm mẫu!"
                 )
+
+            # Kiểm tra dữ liệu đã lưu
+            st.write("🔍 KIỂM TRA DỮ LIỆU THAM CHIẾU")
+            st.write(
+                "Đã lưu reference_summary:",
+                st.session_state.reference_summary is not None
+            )
+            st.write(
+                "Số người chơi đã lưu:",
+                len(st.session_state.reference_summary)
+                if st.session_state.reference_summary else 0
+            )
+
             for track_id, item in latest_by_id.items():
                 st.subheader(f"Người chơi ID {track_id}")
                 col1, col2, col3 = st.columns(3)
