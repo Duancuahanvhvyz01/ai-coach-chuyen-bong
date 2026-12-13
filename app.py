@@ -2137,7 +2137,8 @@ if video:
                     ready_summary["goc_goi_lon_nhat"] = (
                         round(max(goc_goi_values), 2)
                         if goc_goi_values else None
-                    )                    
+                    )  
+                    item["ready_summary"] = ready_summary                    
                     # Đánh giá độ rộng chân theo giá trị trung vị
                     stance_ratio = ready_summary.get(
                         "do_rong_chan_so_voi_vai"
