@@ -223,23 +223,16 @@ def analyze_ready_posture(points, width, height):
         )
 
     stance_assessment = (
-        "Đạt độ rộng chân bằng hoặc lớn hơn vai"
-        if stance_ratio is not None and stance_ratio >= 1.0
-        else "Chân hẹp hơn vai"
+        "Đã đo được tỉ lệ độ rộng chân so với vai"
         if stance_ratio is not None
-        else "Chưa xác định"
+        else "Chưa đủ dữ liệu để đo độ rộng chân"
     )
-
-    # Đây chỉ là dấu hiệu khuỵu gối theo ngưỡng thử nghiệm,
-    # không phải ngưỡng chấm điểm do giáo viên quy định.
+    # Ghi nhận khả năng đo góc gối, không tự kết luận kỹ thuật
     knee_assessment = (
-        "Có dấu hiệu khuỵu gối"
-        if average_knee is not None and average_knee < 170
-        else "Chân tương đối duỗi"
+        "Đã đo được góc gối trung bình"
         if average_knee is not None
-        else "Chưa xác định"
+        else "Chưa đủ dữ liệu để đo góc gối"
     )
-
     return {
         "trang_thai": "Đủ dữ liệu đo",
 
@@ -252,20 +245,16 @@ def analyze_ready_posture(points, width, height):
         "chenh_lech_goc_goi": knee_difference,
 
         "do_nghieng_than_trong_hinh": torso_lean,
-        "goc_quay": detect_body_direction(
-            points, width, height
-        ),        
-
         "vi_tri_hong_tuong_doi": hip_position_ratio,
 
         "danh_gia_do_rong_chan": stance_assessment,
         "danh_gia_khuỵu_goi": knee_assessment,
 
         "nhan_xet": (
-            "Đã đo được các thông số tư thế chuẩn bị. "
-            "Kết quả khuỵu gối sử dụng ngưỡng thử nghiệm, "
-            "không phải ngưỡng chấm điểm chính thức. "
-            "Cần quan sát trực tiếp để xác nhận tư thế phù hợp."
+            "Đã đo được các thông số tư thế chuẩn bị, "
+            "bao gồm góc gối và vị trí hông trên hình chiếu 2D. "
+            "Các số đo chỉ hỗ trợ quan sát chuyển động, "
+            "không thay thế việc đánh giá trực tiếp theo tiêu chí giáo viên."
         )
     }
 
@@ -1799,6 +1788,31 @@ if video:
                     merged_hip_intervals.append(interval.copy())
 
                 item["hip_phase_intervals"] = merged_hip_intervals
+                # Tổng hợp số lượng và thời lượng các giai đoạn hông
+                hip_phase_summary = {}
+
+                for phase_name in [
+                    "Hông đang hạ xuống",
+                    "Vị trí hông tương đối ổn định",
+                    "Hông đang nâng lên"
+                ]:
+                    phase_intervals = [
+                        x for x in merged_hip_intervals
+                        if x["giai_doan"] == phase_name
+                    ]
+
+                    hip_phase_summary[phase_name] = {
+                        "so_giai_doan": len(phase_intervals),
+                        "tong_thoi_luong": round(
+                            sum(
+                                x["thoi_luong"]
+                                for x in phase_intervals
+                            ),
+                            2
+                        )
+                    }
+
+                item["hip_phase_summary"] = hip_phase_summary                
                 # Nhận diện xu hướng chuyển động của gối
                 knee_phase_series = []
                 # Xác định góc gối thấp nhất trong video
@@ -2095,24 +2109,19 @@ if video:
                     )
 
                     ready_summary["danh_gia_do_rong_chan"] = (
-                        "Đạt độ rộng chân bằng hoặc lớn hơn vai"
-                        if stance_ratio is not None and stance_ratio >= 1.0
-                        else "Chân hẹp hơn vai"
+                        "Đã đo được tỉ lệ độ rộng chân so với vai"
                         if stance_ratio is not None
-                        else "Chưa xác định"
+                        else "Chưa đủ dữ liệu để đo độ rộng chân"
                     )
-
-                    # Đánh giá dấu hiệu khuỵu gối
+                    # Ghi nhận số đo góc gối, không tự kết luận khuỵu gối
                     average_knee = ready_summary.get(
                         "goc_goi_trung_binh"
                     )
 
                     ready_summary["danh_gia_khuỵu_goi"] = (
-                        "Có dấu hiệu khuỵu gối"
-                        if average_knee is not None and average_knee < 170
-                        else "Chân tương đối duỗi"
+                        "Đã đo được góc gối trung bình"
                         if average_knee is not None
-                        else "Chưa xác định"
+                        else "Chưa đủ dữ liệu để đo góc gối"
                     )
                     item["ready_posture"] = ready_summary                    
                 # Tổng hợp dữ liệu cánh tay
@@ -2830,28 +2839,34 @@ if video:
                         f"• Tổng thời gian duỗi gối: {extending_duration:.2f} giây"
                     )
                     # Nhận xét xu hướng chuyển động gối
-                    if bending_count > 0 and holding_count > 0 and extending_count > 0:
-                        st.success(
-                            "Đã ghi nhận đủ ba dấu hiệu chuyển động: "
-                            "khụy gối, giữ tư thế thấp và duỗi gối."
+                    if (
+                        bending_count > 0
+                        and holding_count > 0
+                        and extending_count > 0
+                    ):
+                        st.info(
+                            "Video ghi nhận đủ ba giai đoạn chuyển động "
+                            "của gối: khụy gối, giữ tư thế thấp và duỗi gối. "
+                            "Đây là kết quả phân tích chuyển động trên video 2D, "
+                            "không đồng nghĩa với việc đã đạt tiêu chí kỹ thuật."
                         )
 
                     elif bending_count > 0 and holding_count > 0:
                         st.info(
-                            "Đã ghi nhận khụy gối và giữ tư thế thấp. "
-                            "Chưa ghi nhận rõ giai đoạn duỗi gối."
+                            "Video ghi nhận giai đoạn khụy gối và giữ "
+                            "tư thế thấp. Chưa ghi nhận rõ giai đoạn duỗi gối."
                         )
 
                     elif bending_count > 0 and extending_count > 0:
                         st.info(
-                            "Đã ghi nhận xu hướng khụy và duỗi gối. "
+                            "Video ghi nhận xu hướng khụy và duỗi gối. "
                             "Chưa xác định rõ giai đoạn giữ tư thế thấp."
                         )
 
                     else:
                         st.warning(
                             "Chưa đủ dữ liệu để nhận diện đầy đủ "
-                            "quá trình khụy, giữ thấp và duỗi gối."
+                            "quá trình khụy, giữ tư thế thấp và duỗi gối."
                         )
                     # Thống kê các giai đoạn chuyển động hông
                     hip_intervals = item.get(
@@ -2987,36 +3002,69 @@ if video:
                         "Kết quả thể hiện sự trùng khớp về thời gian "
                         "giữa hai chuyển động, không khẳng định trực tiếp "
                         "học sinh thực hiện đúng kỹ thuật."
+                    )
+                    # Hiển thị tổng hợp chuyển động hông
+                    hip_phase_summary = item.get(
+                        "hip_phase_summary", {}
+                    )
+
+                    st.markdown("**📊 Tổng hợp chuyển động hông:**")
+
+                    for phase_name in [
+                        "Hông đang hạ xuống",
+                        "Vị trí hông tương đối ổn định",
+                        "Hông đang nâng lên"
+                    ]:
+                        phase_data = hip_phase_summary.get(
+                            phase_name, {}
+                        )
+
+                        st.write(
+                            f"• {phase_name}: "
+                            f"{phase_data.get('so_giai_doan', 0)} giai đoạn, "
+                            f"tổng thời lượng "
+                            f"{phase_data.get('tong_thoi_luong', 0)} giây"
+                        )
+
+                    st.caption(
+                        "Kết quả phản ánh xu hướng thay đổi vị trí hông "
+                        "trên hình chiếu 2D, không phải phép đo trực tiếp "
+                        "trọng tâm cơ thể và không thay thế tiêu chí chấm điểm "
+                        "của giáo viên."
                     )                    
                     # Tổng hợp dấu hiệu có thể đo trong tiêu chí 1
                     st.markdown("**📋 Tổng hợp tiêu chí 1:**")
+                    goc_quay_summary = ready.get("goc_quay")
+                    if goc_quay_summary is not None:
+                        st.caption(
+                            f"Hướng quay được nhận diện: {goc_quay_summary}. "
+                            "Hướng quay chỉ hỗ trợ tham khảo về góc quan sát, "
+                            "không phải tiêu chuẩn chấm điểm kỹ thuật."
+                        )                    
+                    stance_ratio_summary = ready.get(
+                        "do_rong_chan_so_voi_vai"
+                    )
 
-                    if (
-                        stance_assessment
-                        == "Đạt độ rộng chân bằng hoặc lớn hơn vai"
-                        and bending_count > 0
-                        and holding_count > 0
-                    ):
+                    if stance_ratio_summary is not None:
                         st.info(
-                            "Đã ghi nhận tư thế chân có độ rộng phù hợp, "
-                            "có dấu hiệu khụy gối và giữ tư thế thấp. "
-                            "Cần quan sát trực tiếp để xác nhận các yêu cầu "
-                            "còn lại của tiêu chí."
+                            f"Đã đo được tỉ lệ độ rộng chân so với vai "
+                            f"là {stance_ratio_summary}. "
+                            f"Phân tích video cũng ghi nhận "
+                            f"{bending_count} giai đoạn khụy gối và "
+                            f"{holding_count} giai đoạn giữ tư thế thấp. "
+                            "Đây là các kết quả đo và nhận diện chuyển động "
+                            "trên hình chiếu 2D, chưa đủ để kết luận "
+                            "học sinh đạt toàn bộ tiêu chí tư thế chuẩn bị."
                         )
 
                     else:
                         st.warning(
-                            "Chưa ghi nhận đầy đủ các dấu hiệu về độ rộng "
-                            "chân, khụy gối và giữ tư thế thấp. "
-                            "Cần kiểm tra lại video để đánh giá chính xác."
-                        )                        
-
-                    st.info(
-                        ready.get(
-                            "nhan_xet",
-                            "Đã đo được các thông số tư thế chuẩn bị."
+                            "Chưa đủ dữ liệu để đo độ rộng chân. "
+                            f"Video ghi nhận {bending_count} giai đoạn "
+                            f"khụy gối và {holding_count} giai đoạn "
+                            "giữ tư thế thấp. Cần quan sát trực tiếp "
+                            "để đánh giá đầy đủ tiêu chí 1."
                         )
-                    )
                     # Đánh giá độ rộng chân theo tiêu chí giáo viên
                     stance_ratio = ready.get(
                         "do_rong_chan_so_voi_vai"
@@ -3030,12 +3078,30 @@ if video:
                             f"{stance_ratio}"
                         )
 
-                        st.warning(
-                            "Chưa thể kết luận đạt hay chưa đạt "
-                            "tiêu chí độ rộng chân chỉ từ số liệu "
-                            "hình chiếu 2D. Cần quan sát trực tiếp "
-                            "hoặc sử dụng góc quay phù hợp."
-                        )
+                        if goc_quay_summary == "Gần chính diện":
+                            st.warning(
+                                "Video được nhận diện ở góc gần chính diện. "
+                                "Tỉ lệ đo chỉ phản ánh hình chiếu 2D, "
+                                "cần quan sát trực tiếp để kết luận "
+                                "độ rộng chân có đạt tiêu chí hay không."
+                            )
+
+                        elif goc_quay_summary == "Không xác định":
+                            st.warning(
+                                "Chưa xác định được hướng quay. "
+                                "Không đủ cơ sở để kết luận độ rộng chân "
+                                "từ phép đo hình chiếu 2D."
+                            )
+
+                        else:
+                            st.warning(
+                                f"Video được nhận diện ở hướng: "
+                                f"{goc_quay_summary}. "
+                                "Góc quay có thể ảnh hưởng đến tỉ lệ "
+                                "độ rộng chân trên ảnh 2D. "
+                                "Cần quan sát trực tiếp để đánh giá."
+                            )
+
                     else:
                         st.info(
                             "Chưa đủ dữ liệu để đánh giá độ rộng chân."
@@ -3055,31 +3121,34 @@ if video:
 
                     if confidence >= 70:
                         st.success(
-                            f"Độ tin cậy dữ liệu: {confidence}%. "
-                            "Có thể tiến hành phân tích các thông số."
+                            f"Tỉ lệ nhận diện khung xương: {confidence}%. "
+                            "Dữ liệu đáp ứng mức lọc thử nghiệm "
+                            "để tiến hành đo các thông số."
                         )
 
                     elif confidence >= 40:
                         st.warning(
-                            f"Độ tin cậy dữ liệu: {confidence}%. "
-                            "Dữ liệu còn hạn chế, nhận xét chỉ mang tính tham khảo."
+                            f"Tỉ lệ nhận diện khung xương: {confidence}%. "
+                            "Dữ liệu còn hạn chế, các phép đo "
+                            "cần được xem xét thận trọng."
                         )
 
                     else:
                         st.error(
-                            f"Độ tin cậy dữ liệu: {confidence}%. "
-                            "Chưa đủ cơ sở để đưa ra nhận xét tư thế."
+                            f"Tỉ lệ nhận diện khung xương: {confidence}%. "
+                            "Dữ liệu chưa đáp ứng mức lọc thử nghiệm "
+                            "để tiến hành phân tích."
                         )
-
                     if confidence >= 40:
 
                         if left_knee is not None and right_knee is not None:
                             comments.append(
-                                f"Hai góc gối lần lượt là {left_knee}° "
-                                f"và {right_knee}°. Góc càng gần 180° "
-                                "thì chân càng có xu hướng duỗi thẳng."
+                                f"Hai góc gối đo được lần lượt là "
+                                f"{left_knee}° và {right_knee}°. "
+                                "Đây là số đo góc khớp gối trên hình chiếu 2D, "
+                                "chỉ hỗ trợ quan sát tư thế, "
+                                "không phải ngưỡng chấm điểm của giáo viên."
                             )
-
                         if knee_diff is not None:
                             comments.append(
                                 f"Độ chênh lệch góc hai gối là {knee_diff}°."
@@ -3087,9 +3156,12 @@ if video:
 
                         if stance is not None:
                             comments.append(
-                                f"Tỉ lệ rộng chân so với vai là {stance}."
+                                f"Tỉ lệ độ rộng chân so với vai đo được là "
+                                f"{stance}. Đây là số đo trên hình chiếu 2D, "
+                                "cần xem xét ảnh hưởng của góc quay camera "
+                                "và quan sát trực tiếp trước khi đánh giá "
+                                "theo tiêu chí của giáo viên."
                             )
-
                         if torso is not None:
                             comments.append(
                                 f"Độ lệch ngang giữa tâm vai và tâm hông "
@@ -3113,11 +3185,12 @@ if video:
                     st.caption(
                         "Ngưỡng 70% và 40% là mức lọc dữ liệu thử nghiệm, "
                         "không phải tiêu chuẩn chấm điểm kỹ thuật. "
-                        "Ngưỡng 170° dùng để nhận diện dấu hiệu khuỵu gối "
-                        "cũng chỉ là ngưỡng thử nghiệm, chưa phải tiêu chuẩn "
-                        "do giáo viên quy định. Các phép đo dựa trên khung xương 2D."
+                        "Các giai đoạn khụy gối, giữ tư thế thấp và duỗi gối "
+                        "được nhận diện dựa trên sự thay đổi góc gối theo thời gian, "
+                        "chỉ phản ánh xu hướng chuyển động trên video 2D. "
+                        "Các phép đo không thay thế việc quan sát trực tiếp "
+                        "theo tiêu chí của giáo viên."
                     )
-
                     st.warning(
                         "Chưa thể tự động kết luận toàn bộ tiêu chí 1: "
                         "hệ thống chưa xác định được hướng nhìn của mắt, "
