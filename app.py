@@ -3071,7 +3071,48 @@ if video:
                         "hip_phase_summary", {}
                     )
 
+                    # Lấy dữ liệu video thầy làm mẫu tham chiếu
+                    reference_summary = st.session_state.get(
+                        "reference_summary"
+                    )
 
+                    reference_item = None
+                    reference_ready = {}
+
+                    if reference_summary:
+                        reference_item = next(
+                            iter(reference_summary.values()),
+                            None
+                        )
+
+                    if reference_item:
+                        reference_ready = reference_item.get(
+                            "ready_summary",
+                            {}
+                        )
+
+                    # Lấy hướng quay của học sinh và video thầy
+                    student_direction = ready.get("goc_quay")
+                    teacher_direction = reference_ready.get(
+                        "goc_quay"
+                    )
+
+                    st.markdown("**🎥 Dữ liệu video mẫu của thầy:**")
+
+                    if reference_item and reference_ready:
+                        st.write(
+                            f"• Hướng quay video thầy: "
+                            f"{teacher_direction or 'Không xác định'}"
+                        )
+                        st.write(
+                            f"• Hướng quay video học sinh: "
+                            f"{student_direction or 'Không xác định'}"
+                        )
+                    else:
+                        st.warning(
+                            "Chưa có dữ liệu tư thế tham chiếu của thầy. "
+                            "Em cần phân tích video thầy trước."
+                        )
                     # Tổng hợp và kết luận phân tích tiêu chí 1
                     st.markdown("**📋 Kết luận phân tích tiêu chí 1:**")
 
