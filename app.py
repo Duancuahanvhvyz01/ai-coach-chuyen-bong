@@ -3151,51 +3151,101 @@ if video:
                     )
                     danh_gia_tieu_chi_1.append("CHƯA ĐẠT")
 
-                # 2. Khụy gối
-                st.markdown("**2. Hai gối khụy xuống hợp lý**")
+            # 2. Khụy gối
+            st.markdown("**2. Hai gối khụy xuống hợp lý**")
 
-                knee_intervals = item.get(
-                    "knee_phase_intervals", []
+            knee_intervals = item.get(
+                "knee_phase_intervals", []
+            )
+
+            bending_count = sum(
+                1 for x in knee_intervals
+                if x.get("giai_doan") == "Đang khụy gối"
+            )
+
+            holding_count = sum(
+                1 for x in knee_intervals
+                if x.get("giai_doan") == "Đang giữ tư thế thấp"
+            )
+
+            extending_count = sum(
+                1 for x in knee_intervals
+                if x.get("giai_doan") == "Đang duỗi gối"
+            )
+
+            # Lấy chuỗi góc gối theo từng khung hình
+            knee_series = item.get(
+                "knee_angle_series", []
+            )
+
+            valid_knee_angles = [
+                x.get("average")
+                for x in knee_series
+                if isinstance(x.get("average"), (int, float))
+            ]
+
+            if valid_knee_angles:
+                minimum_knee_angle = round(
+                    min(valid_knee_angles), 2
                 )
 
-                bending_count = sum(
-                    1 for x in knee_intervals
-                    if x.get("giai_doan") == "Đang khụy gối"
+                maximum_knee_angle = round(
+                    max(valid_knee_angles), 2
                 )
 
-                holding_count = sum(
-                    1 for x in knee_intervals
-                    if x.get("giai_doan") == "Đang giữ tư thế thấp"
+                knee_angle_range = round(
+                    maximum_knee_angle - minimum_knee_angle, 2
                 )
 
-                extending_count = sum(
-                    1 for x in knee_intervals
-                    if x.get("giai_doan") == "Đang duỗi gối"
+                st.write(
+                    f"• Góc gối nhỏ nhất: "
+                    f"{minimum_knee_angle}°"
                 )
 
-                if (
-                    knee_angle_summary is not None
-                    and bending_count > 0
-                    and holding_count > 0
-                ):
-                    st.info(
-                        "ĐÃ GHI NHẬN: Có "
-                        f"{bending_count} giai đoạn khụy gối, "
-                        f"{holding_count} giai đoạn giữ thấp và "
-                        f"{extending_count} giai đoạn duỗi gối. "
-                        f"Góc gối trung bình: {knee_angle_summary}°. "
-                        "Cần quan sát trực tiếp để xác nhận mức độ "
-                        "khụy gối có hợp lý hay không."
-                    )
-                else:
-                    st.warning(
-                        "CHƯA ĐỦ DỮ LIỆU: Chưa ghi nhận đầy đủ "
-                        "diễn biến khụy và giữ tư thế thấp."
-                    )
-
-                danh_gia_tieu_chi_1.append(
-                    "CHƯA ĐỦ DỮ LIỆU"
+                st.write(
+                    f"• Góc gối lớn nhất: "
+                    f"{maximum_knee_angle}°"
                 )
+
+                st.write(
+                    f"• Khoảng biến thiên góc gối: "
+                    f"{knee_angle_range}°"
+                )
+
+            else:
+                minimum_knee_angle = None
+                maximum_knee_angle = None
+
+                st.warning(
+                    "Chưa có chuỗi dữ liệu góc gối "
+                    "để xác định giá trị nhỏ nhất và lớn nhất."
+                )
+
+            if (
+                knee_angle_summary is not None
+                and bending_count > 0
+                and holding_count > 0
+            ):
+                st.info(
+                    "ĐÃ GHI NHẬN: Có "
+                    f"{bending_count} giai đoạn khụy gối, "
+                    f"{holding_count} giai đoạn giữ thấp và "
+                    f"{extending_count} giai đoạn duỗi gối. "
+                    f"Góc gối trung bình: {knee_angle_summary}°. "
+                    "Các số đo nhỏ nhất, lớn nhất và khoảng biến thiên "
+                    "hỗ trợ theo dõi diễn biến chuyển động. "
+                    "Cần quan sát trực tiếp để xác nhận "
+                    "mức độ khụy gối có hợp lý hay không."
+                )
+            else:
+                st.warning(
+                    "CHƯA ĐỦ DỮ LIỆU: Chưa ghi nhận đầy đủ "
+                    "diễn biến khụy và giữ tư thế thấp."
+                )
+
+            danh_gia_tieu_chi_1.append(
+                "CHƯA ĐỦ DỮ LIỆU"
+            )
 
                 # 3. Hạ thấp trọng tâm
                 st.markdown("**3. Hạ thấp trọng tâm cơ thể**")
