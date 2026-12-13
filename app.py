@@ -3089,64 +3089,82 @@ if video:
                             f"{hip_position_summary}"
                         )
 
-                    # KẾT LUẬN ĐẦY ĐỦ 5 NỘI DUNG TIÊU CHÍ 1
+                    # ĐÁNH GIÁ 5 NỘI DUNG TIÊU CHÍ 1
                     st.markdown("#### 📋 Đánh giá 5 nội dung tiêu chí 1")
 
                     movement_summary = item.get(
                         "movement_summary", {}
                     )
 
+                    danh_gia_tieu_chi_1 = []
+
                     # 1. Độ rộng chân
                     st.markdown("**1. Hai chân rộng bằng hoặc hơn vai**")
 
-                    if stance_ratio_summary is not None:
-                        st.info(
-                            f"Đã đo được tỉ lệ độ rộng chân so với vai: "
-                            f"{stance_ratio_summary}. "
-                            "Cần xét ảnh hưởng góc quay trước khi kết luận."
+                    if (
+                        stance_ratio_summary is not None
+                        and goc_quay_summary == "Gần chính diện"
+                    ):
+                        st.warning(
+                            "CHƯA ĐỦ CƠ SỞ: Đã đo được tỉ lệ "
+                            f"{stance_ratio_summary}, nhưng cần "
+                            "giáo viên xác nhận bằng quan sát trực tiếp."
                         )
                     else:
-                        st.warning("Chưa đủ dữ liệu đánh giá độ rộng chân.")
+                        st.warning(
+                            "CHƯA ĐỦ CƠ SỞ: Góc quay hoặc dữ liệu "
+                            "chưa phù hợp để kết luận độ rộng chân."
+                        )
+
+                    danh_gia_tieu_chi_1.append("CHƯA ĐỦ CƠ SỞ")
 
                     # 2. Khụy gối
                     st.markdown("**2. Hai gối khụy xuống hợp lý**")
 
                     if knee_angle_summary is not None:
-                        st.info(
-                            f"Góc gối trung bình đo được: "
-                            f"{knee_angle_summary}°. "
-                            "Đã có dữ liệu góc gối để phân tích, "
-                            "nhưng chưa có ngưỡng chấm điểm cụ thể "
-                            "do giáo viên cung cấp."
+                        st.warning(
+                            "CHƯA ĐỦ CƠ SỞ: Góc gối trung bình "
+                            f"{knee_angle_summary}°. Chưa có ngưỡng "
+                            "đánh giá cụ thể từ giáo viên."
                         )
                     else:
-                        st.warning("Chưa đủ dữ liệu đánh giá động tác khụy gối.")
+                        st.warning(
+                            "CHƯA ĐỦ CƠ SỞ: Thiếu dữ liệu góc gối."
+                        )
+
+                    danh_gia_tieu_chi_1.append("CHƯA ĐỦ CƠ SỞ")
 
                     # 3. Hạ thấp trọng tâm
                     st.markdown("**3. Hạ thấp trọng tâm cơ thể**")
 
                     if hip_position_summary is not None:
-                        st.info(
-                            f"Vị trí hông tương đối trên hình 2D: "
-                            f"{hip_position_summary}. "
-                            "Đã ghi nhận vị trí hông, nhưng chưa thể "
+                        st.warning(
+                            "CHƯA ĐỦ CƠ SỞ: Vị trí hông trên hình 2D "
+                            f"là {hip_position_summary}. Chưa thể "
                             "xác định trực tiếp trọng tâm cơ thể."
                         )
                     else:
-                        st.warning("Chưa đủ dữ liệu đánh giá vị trí hông.")
+                        st.warning(
+                            "CHƯA ĐỦ CƠ SỞ: Thiếu dữ liệu vị trí hông."
+                        )
+
+                    danh_gia_tieu_chi_1.append("CHƯA ĐỦ CƠ SỞ")
 
                     # 4. Thân hơi ngả về trước
                     st.markdown("**4. Thân người hơi ngả về trước**")
 
                     if torso_lean_summary is not None:
-                        st.info(
-                            f"Độ lệch ngang tâm vai và tâm hông "
-                            f"trên hình 2D: {torso_lean_summary}°. "
-                            "Thông số này chưa đủ để xác định "
-                            "thân người có ngả về trước hay không."
+                        st.warning(
+                            "CHƯA ĐỦ CƠ SỞ: Độ lệch vai và hông "
+                            f"trên hình 2D là {torso_lean_summary}°. "
+                            "Chưa xác định được độ ngả thân thực tế."
                         )
                     else:
-                        st.warning("Chưa đủ dữ liệu phân tích thân người.")
+                        st.warning(
+                            "CHƯA ĐỦ CƠ SỞ: Thiếu dữ liệu thân người."
+                        )
+
+                    danh_gia_tieu_chi_1.append("CHƯA ĐỦ CƠ SỞ")
 
                     # 5. Di chuyển đến vị trí bóng rơi
                     st.markdown("**5. Di chuyển đến vị trí bóng rơi**")
@@ -3157,36 +3175,46 @@ if video:
 
                     if movement_count > 0:
                         st.warning(
-                            f"Đã ghi nhận {movement_count} lần đo "
-                            "sự dịch chuyển của người tập. "
-                            "Tuy nhiên, hệ thống chưa nhận diện và "
-                            "theo dõi vị trí bóng nên chưa thể xác định "
-                            "người tập có di chuyển đúng đến điểm rơi bóng."
+                            "CHƯA ĐỦ CƠ SỞ: Đã ghi nhận "
+                            f"{movement_count} lần đo dịch chuyển cơ thể, "
+                            "nhưng chưa nhận diện vị trí bóng."
                         )
                     else:
                         st.warning(
-                            "Chưa có đủ dữ liệu dịch chuyển để phân tích."
+                            "CHƯA ĐỦ CƠ SỞ: Chưa có dữ liệu "
+                            "dịch chuyển cơ thể."
                         )
 
-                    # Kết luận chung
+                    danh_gia_tieu_chi_1.append("CHƯA ĐỦ CƠ SỞ")
+
+                    # KẾT LUẬN CHUNG
                     st.markdown("#### 🎯 Kết luận chung tiêu chí 1")
 
-                    st.warning(
-                        "CHƯA ĐỦ CƠ SỞ KẾT LUẬN ĐẠT HOẶC CHƯA ĐẠT. "
-                        "Hệ thống đã đo và phân tích được một số dấu hiệu "
-                        "tư thế, nhưng còn hạn chế về góc quay, "
-                        "ngưỡng đánh giá và khả năng nhận diện bóng. "
-                        "Giáo viên cần xác nhận các nội dung chưa "
-                        "được AI kiểm chứng."
-                    )                    
+                    if all(
+                        x == "ĐẠT"
+                        for x in danh_gia_tieu_chi_1
+                    ):
+                        st.success("ĐẠT TIÊU CHÍ 1")
+
+                    elif any(
+                        x == "CHƯA ĐẠT"
+                        for x in danh_gia_tieu_chi_1
+                    ):
+                        st.error("CHƯA ĐẠT TIÊU CHÍ 1")
+
+                    else:
+                        st.warning(
+                            "CHƯA ĐỦ CƠ SỞ KẾT LUẬN ĐẠT "
+                            "HOẶC CHƯA ĐẠT TIÊU CHÍ 1. "
+                            "Cần bổ sung dữ liệu hoặc giáo viên "
+                            "xác nhận các nội dung chưa kiểm chứng."
+                        )
 
                     st.caption(
-                        "Các số đo trên là dữ liệu hình chiếu 2D, "
-                        "không phải kết luận trực tiếp về trọng tâm "
-                        "hoặc độ ngả thân thực tế. Hướng quay: "
-                        f"{goc_quay_summary or 'Không xác định'}. "
+                        "Các số đo là dữ liệu hình chiếu 2D. "
                         "Kết quả AI không thay thế việc chấm điểm "
-                        "theo tiêu chí của giáo viên."
+                        "theo tiêu chí của giáo viên. Hướng quay: "
+                        f"{goc_quay_summary or 'Không xác định'}."
                     )
                     # Đánh giá độ rộng chân theo tiêu chí giáo viên
                     stance_ratio = ready.get(
