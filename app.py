@@ -3084,6 +3084,17 @@ if video:
                             iter(reference_summary.values()),
                             None
                         )
+                    st.write(
+                        "🔍 Kiểm tra dữ liệu tham chiếu:",
+                        list(reference_item.keys())
+                        if reference_item else "Không có dữ liệu"
+                    )
+
+                    st.write(
+                        "🔍 Các trường dữ liệu tư thế:",
+                        reference_item.get("ready_summary")
+                        if reference_item else None
+                    )                        
 
                     if reference_item:
                         reference_ready = reference_item.get(
