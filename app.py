@@ -3089,18 +3089,6 @@ if video:
                             f"{hip_position_summary}"
                         )
 
-                    st.info(
-                        "AI đã phân tích được một phần tư thế chuẩn bị "
-                        "thông qua độ rộng chân, góc gối, vị trí hông "
-                        "và xu hướng chuyển động theo thời gian."
-                    )
-
-                    st.warning(
-                        "AI chưa xác định chính xác được mắt học sinh "
-                        "có đang quan sát bóng hay không và học sinh "
-                        "có di chuyển đến đúng vị trí bóng rơi hay không. "
-                        "Hai nội dung này cần giáo viên quan sát trực tiếp."
-                    )
                     # KẾT LUẬN ĐẦY ĐỦ 5 NỘI DUNG TIÊU CHÍ 1
                     st.markdown("#### 📋 Đánh giá 5 nội dung tiêu chí 1")
 
