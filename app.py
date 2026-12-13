@@ -3101,6 +3101,96 @@ if video:
                         "có di chuyển đến đúng vị trí bóng rơi hay không. "
                         "Hai nội dung này cần giáo viên quan sát trực tiếp."
                     )
+                    # KẾT LUẬN ĐẦY ĐỦ 5 NỘI DUNG TIÊU CHÍ 1
+                    st.markdown("#### 📋 Đánh giá 5 nội dung tiêu chí 1")
+
+                    movement_summary = item.get(
+                        "movement_summary", {}
+                    )
+
+                    # 1. Độ rộng chân
+                    st.markdown("**1. Hai chân rộng bằng hoặc hơn vai**")
+
+                    if stance_ratio_summary is not None:
+                        st.info(
+                            f"Đã đo được tỉ lệ độ rộng chân so với vai: "
+                            f"{stance_ratio_summary}. "
+                            "Cần xét ảnh hưởng góc quay trước khi kết luận."
+                        )
+                    else:
+                        st.warning("Chưa đủ dữ liệu đánh giá độ rộng chân.")
+
+                    # 2. Khụy gối
+                    st.markdown("**2. Hai gối khụy xuống hợp lý**")
+
+                    if knee_angle_summary is not None:
+                        st.info(
+                            f"Góc gối trung bình đo được: "
+                            f"{knee_angle_summary}°. "
+                            "Đã có dữ liệu góc gối để phân tích, "
+                            "nhưng chưa có ngưỡng chấm điểm cụ thể "
+                            "do giáo viên cung cấp."
+                        )
+                    else:
+                        st.warning("Chưa đủ dữ liệu đánh giá động tác khụy gối.")
+
+                    # 3. Hạ thấp trọng tâm
+                    st.markdown("**3. Hạ thấp trọng tâm cơ thể**")
+
+                    if hip_position_summary is not None:
+                        st.info(
+                            f"Vị trí hông tương đối trên hình 2D: "
+                            f"{hip_position_summary}. "
+                            "Đã ghi nhận vị trí hông, nhưng chưa thể "
+                            "xác định trực tiếp trọng tâm cơ thể."
+                        )
+                    else:
+                        st.warning("Chưa đủ dữ liệu đánh giá vị trí hông.")
+
+                    # 4. Thân hơi ngả về trước
+                    st.markdown("**4. Thân người hơi ngả về trước**")
+
+                    if torso_lean_summary is not None:
+                        st.info(
+                            f"Độ lệch ngang tâm vai và tâm hông "
+                            f"trên hình 2D: {torso_lean_summary}°. "
+                            "Thông số này chưa đủ để xác định "
+                            "thân người có ngả về trước hay không."
+                        )
+                    else:
+                        st.warning("Chưa đủ dữ liệu phân tích thân người.")
+
+                    # 5. Di chuyển đến vị trí bóng rơi
+                    st.markdown("**5. Di chuyển đến vị trí bóng rơi**")
+
+                    movement_count = movement_summary.get(
+                        "so_lan_do", 0
+                    )
+
+                    if movement_count > 0:
+                        st.warning(
+                            f"Đã ghi nhận {movement_count} lần đo "
+                            "sự dịch chuyển của người tập. "
+                            "Tuy nhiên, hệ thống chưa nhận diện và "
+                            "theo dõi vị trí bóng nên chưa thể xác định "
+                            "người tập có di chuyển đúng đến điểm rơi bóng."
+                        )
+                    else:
+                        st.warning(
+                            "Chưa có đủ dữ liệu dịch chuyển để phân tích."
+                        )
+
+                    # Kết luận chung
+                    st.markdown("#### 🎯 Kết luận chung tiêu chí 1")
+
+                    st.warning(
+                        "CHƯA ĐỦ CƠ SỞ KẾT LUẬN ĐẠT HOẶC CHƯA ĐẠT. "
+                        "Hệ thống đã đo và phân tích được một số dấu hiệu "
+                        "tư thế, nhưng còn hạn chế về góc quay, "
+                        "ngưỡng đánh giá và khả năng nhận diện bóng. "
+                        "Giáo viên cần xác nhận các nội dung chưa "
+                        "được AI kiểm chứng."
+                    )                    
 
                     st.caption(
                         "Các số đo trên là dữ liệu hình chiếu 2D, "
