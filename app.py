@@ -3102,22 +3102,36 @@ if video:
                     st.markdown("**1. Hai chân rộng bằng hoặc hơn vai**")
 
                     if (
-                        stance_ratio_summary is not None
-                        and goc_quay_summary == "Gần chính diện"
+                        stance_ratio_summary is None
+                        or goc_quay_summary != "Gần chính diện"
                     ):
                         st.warning(
-                            "CHƯA ĐỦ CƠ SỞ: Đã đo được tỉ lệ "
-                            f"{stance_ratio_summary}, nhưng cần "
-                            "giáo viên xác nhận bằng quan sát trực tiếp."
-                        )
-                    else:
-                        st.warning(
                             "CHƯA ĐỦ CƠ SỞ: Góc quay hoặc dữ liệu "
-                            "chưa phù hợp để kết luận độ rộng chân."
+                            "chưa phù hợp để đánh giá chính xác "
+                            "độ rộng chân."
                         )
 
-                    danh_gia_tieu_chi_1.append("CHƯA ĐỦ CƠ SỞ")
+                        danh_gia_tieu_chi_1.append(
+                            "CHƯA ĐỦ CƠ SỞ"
+                        )
 
+                    elif stance_ratio_summary >= 1.0:
+                        st.success(
+                            "ĐẠT VỀ SỐ ĐO: Tỉ lệ độ rộng chân "
+                            f"so với vai là {stance_ratio_summary}, "
+                            "bằng hoặc lớn hơn 1.0."
+                        )
+
+                        danh_gia_tieu_chi_1.append("ĐẠT")
+
+                    else:
+                        st.error(
+                            "CHƯA ĐẠT VỀ SỐ ĐO: Tỉ lệ độ rộng chân "
+                            f"so với vai là {stance_ratio_summary}, "
+                            "nhỏ hơn 1.0."
+                        )
+
+                        danh_gia_tieu_chi_1.append("CHƯA ĐẠT")
                     # 2. Khụy gối
                     st.markdown("**2. Hai gối khụy xuống hợp lý**")
 
