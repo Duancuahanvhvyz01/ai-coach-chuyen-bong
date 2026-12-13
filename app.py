@@ -3304,212 +3304,211 @@ if video:
                 )
 
 
-                    # Phân tích và đánh giá tư thế chuẩn bị
-                    st.markdown("### 🤖 Phân tích và đánh giá")
+                # Phân tích và đánh giá tư thế chuẩn bị
+                st.markdown("### 🤖 Phân tích và đánh giá")
 
-                    comments = []
+                comments = []
+                left_knee = ready.get("goc_goi_trai")
+                right_knee = ready.get("goc_goi_phai")
+                stance = ready.get("do_rong_chan_so_voi_vai")
+                torso = ready.get("do_nghieng_than_trong_hinh")
+                knee_diff = ready.get("chenh_lech_goc_goi")
 
-                    left_knee = ready.get("goc_goi_trai")
-                    right_knee = ready.get("goc_goi_phai")
-                    stance = ready.get("do_rong_chan_so_voi_vai")
-                    torso = ready.get("do_nghieng_than_trong_hinh")
-                    knee_diff = ready.get("chenh_lech_goc_goi")
+                confidence = item.get("ti_le_nhan_dien", 0)
 
-                    confidence = item.get("ti_le_nhan_dien", 0)
-
-                    if confidence >= 70:
-                        st.success(
-                            f"Tỉ lệ nhận diện khung xương: {confidence}%. "
-                            "Dữ liệu đáp ứng mức lọc thử nghiệm "
-                            "để tiến hành đo các thông số."
-                        )
-
-                    elif confidence >= 40:
-                        st.warning(
-                            f"Tỉ lệ nhận diện khung xương: {confidence}%. "
-                            "Dữ liệu còn hạn chế, các phép đo "
-                            "cần được xem xét thận trọng."
-                        )
-
-                    else:
-                        st.error(
-                            f"Tỉ lệ nhận diện khung xương: {confidence}%. "
-                            "Dữ liệu chưa đáp ứng mức lọc thử nghiệm "
-                            "để tiến hành phân tích."
-                        )
-                    if confidence >= 40:
-
-                        if left_knee is not None and right_knee is not None:
-                            comments.append(
-                                f"Hai góc gối đo được lần lượt là "
-                                f"{left_knee}° và {right_knee}°. "
-                                "Đây là số đo góc khớp gối trên hình chiếu 2D, "
-                                "chỉ hỗ trợ quan sát tư thế, "
-                                "không phải ngưỡng chấm điểm của giáo viên."
-                            )
-                        if knee_diff is not None:
-                            comments.append(
-                                f"Độ chênh lệch góc hai gối là {knee_diff}°."
-                            )
-
-                        if stance is not None:
-                            comments.append(
-                                f"Tỉ lệ độ rộng chân so với vai đo được là "
-                                f"{stance}. Đây là số đo trên hình chiếu 2D, "
-                                "cần xem xét ảnh hưởng của góc quay camera "
-                                "và quan sát trực tiếp trước khi đánh giá "
-                                "theo tiêu chí của giáo viên."
-                            )
-                        if torso is not None:
-                            comments.append(
-                                f"Độ lệch ngang giữa tâm vai và tâm hông "
-                                f"trên ảnh 2D là {torso}°. "
-                                "Thông số này chỉ phản ánh hình chiếu trên ảnh, "
-                                "không xác định được thân người nghiêng về phía trước."
-                            )
-
-                        if comments:
-                            for comment in comments:
-                                st.write("• " + comment)
-                        else:
-                            st.info("Chưa có thông số phù hợp để phân tích.")
-
-                    else:
-                        st.info(
-                            "Hãy thử video có góc quay rõ hơn "
-                            "để cải thiện khả năng nhận diện."
-                        )
-
-                    st.caption(
-                        "Ngưỡng 70% và 40% là mức lọc dữ liệu thử nghiệm, "
-                        "không phải tiêu chuẩn chấm điểm kỹ thuật. "
-                        "Các giai đoạn khụy gối, giữ tư thế thấp và duỗi gối "
-                        "được nhận diện dựa trên sự thay đổi góc gối theo thời gian, "
-                        "chỉ phản ánh xu hướng chuyển động trên video 2D. "
-                        "Các phép đo không thay thế việc quan sát trực tiếp "
-                        "theo tiêu chí của giáo viên."
+                if confidence >= 70:
+                    st.success(
+                        f"Tỉ lệ nhận diện khung xương: {confidence}%. "
+                        "Dữ liệu đáp ứng mức lọc thử nghiệm "
+                        "để tiến hành đo các thông số."
                     )
+
+                elif confidence >= 40:
                     st.warning(
-                        "Chưa thể tự động kết luận toàn bộ tiêu chí 1: "
-                        "hệ thống chưa xác định được hướng nhìn của mắt, "
-                        "vị trí bóng và việc di chuyển đúng đến điểm rơi bóng."
+                        f"Tỉ lệ nhận diện khung xương: {confidence}%. "
+                        "Dữ liệu còn hạn chế, các phép đo "
+                        "cần được xem xét thận trọng."
                     )
-                    # Thống kê di chuyển của người chơi
-                    st.markdown("#### 🏃 Di chuyển của người chơi")
 
-                    movement = item.get("movement_summary", {})
+                else:
+                    st.error(
+                        f"Tỉ lệ nhận diện khung xương: {confidence}%. "
+                        "Dữ liệu chưa đáp ứng mức lọc thử nghiệm "
+                        "để tiến hành phân tích."
+                    )
+                if confidence >= 40:
 
-                    # Thống kê dịch chuyển theo pixel
-                    col1, col2, col3 = st.columns(3)
-
-                    with col1:
-                        st.metric(
-                            "Số lần đo dịch chuyển",
-                            movement.get("so_lan_do", 0)
+                    if left_knee is not None and right_knee is not None:
+                        comments.append(
+                            f"Hai góc gối đo được lần lượt là "
+                            f"{left_knee}° và {right_knee}°. "
+                            "Đây là số đo góc khớp gối trên hình chiếu 2D, "
+                            "chỉ hỗ trợ quan sát tư thế, "
+                            "không phải ngưỡng chấm điểm của giáo viên."
+                        )
+                    if knee_diff is not None:
+                        comments.append(
+                            f"Độ chênh lệch góc hai gối là {knee_diff}°."
                         )
 
-                    with col2:
-                        average_movement = movement.get("trung_binh_pixel")
-
-                        st.metric(
-                            "Dịch chuyển trung bình",
-                            f"{average_movement} px"
-                            if average_movement is not None
-                            else "Chưa đo được"
+                    if stance is not None:
+                        comments.append(
+                            f"Tỉ lệ độ rộng chân so với vai đo được là "
+                            f"{stance}. Đây là số đo trên hình chiếu 2D, "
+                            "cần xem xét ảnh hưởng của góc quay camera "
+                            "và quan sát trực tiếp trước khi đánh giá "
+                            "theo tiêu chí của giáo viên."
+                        )
+                    if torso is not None:
+                        comments.append(
+                            f"Độ lệch ngang giữa tâm vai và tâm hông "
+                            f"trên ảnh 2D là {torso}°. "
+                            "Thông số này chỉ phản ánh hình chiếu trên ảnh, "
+                            "không xác định được thân người nghiêng về phía trước."
                         )
 
-                    with col3:
-                        max_movement = movement.get("lon_nhat_pixel")
+                    if comments:
+                        for comment in comments:
+                            st.write("• " + comment)
+                    else:
+                        st.info("Chưa có thông số phù hợp để phân tích.")
 
-                        st.metric(
-                            "Dịch chuyển lớn nhất",
-                            f"{max_movement} px"
-                            if max_movement is not None
-                            else "Chưa đo được"
-                        )
-                    median_ratio = movement.get("trung_vi_theo_vai")
+                else:
+                    st.info(
+                        "Hãy thử video có góc quay rõ hơn "
+                        "để cải thiện khả năng nhận diện."
+                    )
+
+                st.caption(
+                    "Ngưỡng 70% và 40% là mức lọc dữ liệu thử nghiệm, "
+                    "không phải tiêu chuẩn chấm điểm kỹ thuật. "
+                    "Các giai đoạn khụy gối, giữ tư thế thấp và duỗi gối "
+                    "được nhận diện dựa trên sự thay đổi góc gối theo thời gian, "
+                    "chỉ phản ánh xu hướng chuyển động trên video 2D. "
+                    "Các phép đo không thay thế việc quan sát trực tiếp "
+                    "theo tiêu chí của giáo viên."
+                )
+                st.warning(
+                    "Chưa thể tự động kết luận toàn bộ tiêu chí 1: "
+                    "hệ thống chưa xác định được hướng nhìn của mắt, "
+                    "vị trí bóng và việc di chuyển đúng đến điểm rơi bóng."
+                )
+                # Thống kê di chuyển của người chơi
+                st.markdown("#### 🏃 Di chuyển của người chơi")
+
+                movement = item.get("movement_summary", {})
+
+                # Thống kê dịch chuyển theo pixel
+                col1, col2, col3 = st.columns(3)
+
+                with col1:
+                    st.metric(
+                        "Số lần đo dịch chuyển",
+                        movement.get("so_lan_do", 0)
+                    )
+
+                with col2:
+                    average_movement = movement.get("trung_binh_pixel")
 
                     st.metric(
-                        "Trung vị dịch chuyển",
-                        f"{median_ratio} lần"
-                        if median_ratio is not None
+                        "Dịch chuyển trung bình",
+                        f"{average_movement} px"
+                        if average_movement is not None
                         else "Chưa đo được"
-                    )                        
-
-                    # Thống kê dịch chuyển tương đối theo chiều rộng vai
-                    st.markdown("**📏 Dịch chuyển tương đối theo chiều rộng vai**")
-
-                    col1, col2, col3 = st.columns(3)
-
-                    with col1:
-                        st.metric(
-                            "Số lần đo",
-                            movement.get("so_lan_do_theo_vai", 0)
-                        )
-
-                    with col2:
-                        average_ratio = movement.get("trung_binh_theo_vai")
-
-                        st.metric(
-                            "Trung bình",
-                            f"{average_ratio} lần"
-                            if average_ratio is not None
-                            else "Chưa đo được"
-                        )
-
-                    with col3:
-                        max_ratio = movement.get("lon_nhat_theo_vai")
-
-                        st.metric(
-                            "Lớn nhất",
-                            f"{max_ratio} lần"
-                            if max_ratio is not None
-                            else "Chưa đo được"
-                        )
-                    st.markdown("**🔎 Kiểm tra chất lượng phép đo**")
-
-                    col1, col2, col3 = st.columns(3)
-
-                    with col1:
-                        st.metric(
-                            "Số lần đo hợp lệ",
-                            movement.get("so_lan_do_theo_vai", 0)
-                        )
-
-                    with col2:
-                        st.metric(
-                            "Số lần không có tỉ lệ hợp lệ",
-                            movement.get("so_lan_do_bi_loai", 0)
-                        )
-
-                    with col3:
-                        st.metric(
-                            "Tỷ lệ hợp lệ",
-                            f"{movement.get('ti_le_do_hop_le', 0)}%"
-                        ) 
-                    col1, col2 = st.columns(2)
-
-                    with col1:
-                        st.metric(
-                            "Không đủ độ tin cậy vai",
-                            movement.get(
-                                "so_lan_do_thieu_do_tin_cay_vai", 0
-                            )
-                        )
-
-                    with col2:
-                        st.metric(
-                            "Chiều rộng vai quá nhỏ",
-                            movement.get(
-                                "so_lan_do_vai_qua_nho", 0
-                            )
-                        )                        
-                    st.caption(
-                        "Các số đo thể hiện sự thay đổi vị trí tâm cơ thể "
-                        "giữa hai khung hình phân tích liên tiếp. "
-                        "Chúng chưa xác định được người chơi có di chuyển "
-                        "đúng đến điểm rơi của bóng hay không."
                     )
+
+                with col3:
+                    max_movement = movement.get("lon_nhat_pixel")
+
+                    st.metric(
+                        "Dịch chuyển lớn nhất",
+                        f"{max_movement} px"
+                        if max_movement is not None
+                        else "Chưa đo được"
+                    )
+                median_ratio = movement.get("trung_vi_theo_vai")
+
+                st.metric(
+                    "Trung vị dịch chuyển",
+                    f"{median_ratio} lần"
+                    if median_ratio is not None
+                    else "Chưa đo được"
+                )                        
+
+                # Thống kê dịch chuyển tương đối theo chiều rộng vai
+                st.markdown("**📏 Dịch chuyển tương đối theo chiều rộng vai**")
+
+                col1, col2, col3 = st.columns(3)
+
+                with col1:
+                    st.metric(
+                        "Số lần đo",
+                        movement.get("so_lan_do_theo_vai", 0)
+                    )
+
+                with col2:
+                    average_ratio = movement.get("trung_binh_theo_vai")
+
+                    st.metric(
+                        "Trung bình",
+                        f"{average_ratio} lần"
+                        if average_ratio is not None
+                        else "Chưa đo được"
+                    )
+
+                with col3:
+                    max_ratio = movement.get("lon_nhat_theo_vai")
+
+                    st.metric(
+                        "Lớn nhất",
+                        f"{max_ratio} lần"
+                        if max_ratio is not None
+                        else "Chưa đo được"
+                    )
+                st.markdown("**🔎 Kiểm tra chất lượng phép đo**")
+
+                col1, col2, col3 = st.columns(3)
+
+                with col1:
+                    st.metric(
+                        "Số lần đo hợp lệ",
+                        movement.get("so_lan_do_theo_vai", 0)
+                    )
+
+                with col2:
+                    st.metric(
+                        "Số lần không có tỉ lệ hợp lệ",
+                        movement.get("so_lan_do_bi_loai", 0)
+                    )
+
+                with col3:
+                    st.metric(
+                        "Tỷ lệ hợp lệ",
+                        f"{movement.get('ti_le_do_hop_le', 0)}%"
+                    ) 
+                col1, col2 = st.columns(2)
+
+                with col1:
+                    st.metric(
+                        "Không đủ độ tin cậy vai",
+                        movement.get(
+                            "so_lan_do_thieu_do_tin_cay_vai", 0
+                        )
+                    )
+
+                with col2:
+                    st.metric(
+                        "Chiều rộng vai quá nhỏ",
+                        movement.get(
+                            "so_lan_do_vai_qua_nho", 0
+                        )
+                    )                        
+                st.caption(
+                    "Các số đo thể hiện sự thay đổi vị trí tâm cơ thể "
+                    "giữa hai khung hình phân tích liên tiếp. "
+                    "Chúng chưa xác định được người chơi có di chuyển "
+                    "đúng đến điểm rơi của bóng hay không."
+                )
                 else:
                     st.info(
                         "Chưa đủ dữ liệu để phân tích tư thế chuẩn bị."
