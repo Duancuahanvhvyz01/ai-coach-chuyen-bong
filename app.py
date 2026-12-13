@@ -3138,11 +3138,20 @@ if video:
                     "do_rong_chan_so_voi_vai"
                 )
 
-                stance_quality_summary = ready.get(
-                    "chat_luong_do_do_rong_chan",
-                    "Không xác định"
+                # Lấy số đo độ rộng chân của video thầy
+                teacher_stance_ratio = reference_ready.get(
+                    "do_rong_chan_so_voi_vai"
                 )
 
+                # Kiểm tra khả năng đối chiếu theo hướng quay
+                if (
+                    student_direction is not None
+                    and teacher_direction is not None
+                    and student_direction == teacher_direction
+                ):
+                    stance_quality_summary = "Có thể đối chiếu"
+                else:
+                    stance_quality_summary = "Không thể đối chiếu"
                 knee_angle_summary = ready.get(
                     "goc_goi_trung_binh"
                 )
@@ -3157,6 +3166,27 @@ if video:
 
                 # Hiển thị các thông số đã đo
                 if stance_ratio_summary is not None:
+                    if isinstance(teacher_stance_ratio, (int, float)):
+                        st.write(
+                            f"• Tỉ lệ độ rộng chân của thầy: "
+                            f"{teacher_stance_ratio}"
+                        )
+                    else:
+                        st.warning(
+                            "Video thầy chưa có số đo độ rộng chân."
+                        )
+
+                    if stance_quality_summary == "Có thể đối chiếu":
+                        st.info(
+                            "Hai video có cùng hướng quay. "
+                            "Có thể đặt hai số đo cạnh nhau để tham khảo, "
+                            "nhưng góc quay 2D vẫn có thể gây sai lệch."
+                        )
+                    else:
+                        st.warning(
+                            "Hai video khác hướng quay hoặc chưa xác định "
+                            "được hướng quay. Không nên đối chiếu trực tiếp."
+                        )                    
                     st.write(
                         f"• Tỉ lệ độ rộng chân so với vai: "
                         f"{stance_ratio_summary}"
