@@ -3178,6 +3178,11 @@ if video:
                             "Video thầy chưa có số đo độ rộng chân."
                         )
 
+                    st.write(
+                        f"• Tỉ lệ độ rộng chân so với vai: "
+                        f"{stance_ratio_summary}"
+                    )
+
                     if stance_quality_summary == "Có thể đối chiếu":
                         st.info(
                             "Hai video có cùng hướng quay. "
@@ -3188,32 +3193,12 @@ if video:
                         st.warning(
                             "Hai video khác hướng quay hoặc chưa xác định "
                             "được hướng quay. Không nên đối chiếu trực tiếp."
-                        )                    
-                    st.write(
-                        f"• Tỉ lệ độ rộng chân so với vai: "
-                        f"{stance_ratio_summary}"
-                    )
+                        )
 
-                    if stance_quality_summary == "Phù hợp":
-                        st.success(
-                            "Góc quay phù hợp hơn để quan sát "
-                            "độ rộng chân."
-                        )
-                    elif stance_quality_summary == "Có ảnh hưởng góc quay":
-                        st.warning(
-                            "Đã đo được độ rộng chân, nhưng góc quay "
-                            "có thể làm sai lệch tỉ lệ trên ảnh 2D. "
-                            "Chưa thể dùng số đo này để kết luận "
-                            "chân rộng bằng hoặc hơn vai."
-                        )
-                    else:
-                        st.warning(
-                            "Chưa xác định được độ tin cậy của "
-                            "phép đo độ rộng chân."
-                        )
                 else:
-                    st.write("• Độ rộng chân: Chưa đủ dữ liệu đo")
-
+                    st.write(
+                        "• Độ rộng chân: Chưa đủ dữ liệu đo"
+                    )
                 if knee_angle_summary is not None:
                     st.write(
                         f"• Góc gối trung bình: "
