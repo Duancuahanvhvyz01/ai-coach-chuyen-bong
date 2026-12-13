@@ -3193,7 +3193,12 @@ if video:
                         "do_rong_chan_so_voi_vai"
                     )
 
-                    if goc_quay_summary == "Gần chính diện":
+                    if stance_ratio is None:
+                        st.info(
+                            "Chưa đủ dữ liệu để đánh giá độ rộng chân."
+                        )
+
+                    elif goc_quay_summary == "Gần chính diện":
                         st.warning(
                             "Video được nhận diện ở góc gần chính diện. "
                             "Tỉ lệ đo chỉ phản ánh hình chiếu 2D, "
@@ -3207,19 +3212,20 @@ if video:
                             "Không đủ cơ sở để kết luận độ rộng chân "
                             "từ phép đo hình chiếu 2D."
                         )
-                        else:
-                            st.warning(
-                                f"Video được nhận diện ở hướng: "
-                                f"{goc_quay_summary}. "
-                                "Góc quay có thể ảnh hưởng đến tỉ lệ "
-                                "độ rộng chân trên ảnh 2D. "
-                                "Cần quan sát trực tiếp để đánh giá."
-                            )
 
                     else:
-                        st.info(
-                            "Chưa đủ dữ liệu để đánh giá độ rộng chân."
+                        st.warning(
+                            f"Video được nhận diện ở hướng: "
+                            f"{goc_quay_summary}. "
+                            "Góc quay có thể ảnh hưởng đến tỉ lệ "
+                            "độ rộng chân trên ảnh 2D. "
+                            "Cần quan sát trực tiếp để đánh giá."
                         )
+
+                    # Phân tích và đánh giá tư thế chuẩn bị
+                    st.markdown("### 🤖 Phân tích và đánh giá")
+
+                    comments = []
                     # Phân tích và đánh giá tư thế chuẩn bị
                     st.markdown("### 🤖 Phân tích và đánh giá")
 
