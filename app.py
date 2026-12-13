@@ -71,6 +71,11 @@ def detect_body_direction(points, width, height):
         return "Không xác định"
 
     ratio = shoulder_width / torso_length
+print(
+    f"[GOC QUAY] Shoulder width: {shoulder_width:.2f}, "
+    f"Torso length: {torso_length:.2f}, "
+    f"Ratio: {ratio:.3f}"
+)    
 
     if ratio >= 0.65:
         return "Gần chính diện"
