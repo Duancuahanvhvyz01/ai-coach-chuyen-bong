@@ -3509,10 +3509,6 @@ if video:
                     "Chúng chưa xác định được người chơi có di chuyển "
                     "đúng đến điểm rơi của bóng hay không."
                 )
-                else:
-                    st.info(
-                        "Chưa đủ dữ liệu để phân tích tư thế chuẩn bị."
-                    )
                 # Thống kê chuyển động cổ tay trong toàn video
                 st.markdown("### 📊 Thống kê chuyển động cổ tay")
 
