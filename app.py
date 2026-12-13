@@ -1337,7 +1337,8 @@ if "last_video_hash" not in st.session_state:
     st.session_state.last_video_hash = None
 
 is_reference_video = st.checkbox(
-    "Video này là video thầy thực hiện đúng kỹ thuật (mẫu chuẩn)"
+    "Video này là video thầy thực hiện đúng kỹ thuật (mẫu chuẩn)",
+    key="is_reference_video"
 )
 
 video = st.file_uploader(
@@ -2320,13 +2321,13 @@ if video:
                 item["ti_le_nhan_dien"] = round(
                     len(valid_ready) / len(player_items) * 100, 1
                 ) if player_items else 0
-            # Lưu kết quả tổng hợp nếu đây là video thầy
-            if is_reference_video:
+            # Lưu kết quả tổng hợp video thầy làm mẫu
+            if st.session_state.get("is_reference_video", False):
                 st.session_state.reference_summary = latest_by_id
 
                 st.success(
                     "Đã lưu đầy đủ kết quả phân tích video thầy làm mẫu!"
-                )                
+                )
             for track_id, item in latest_by_id.items():
                 st.subheader(f"Người chơi ID {track_id}")
                 col1, col2, col3 = st.columns(3)
