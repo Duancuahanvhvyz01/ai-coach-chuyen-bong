@@ -3113,245 +3113,240 @@ if video:
 
                     danh_gia_tieu_chi_1 = []
 
-                # 1. Độ rộng chân
-                st.markdown("**1. Hai chân rộng bằng hoặc hơn vai**")
+                    # 1. Độ rộng chân
+                    st.markdown("**1. Hai chân rộng bằng hoặc hơn vai**")
 
-                if stance_ratio_summary is None:
-                    st.warning(
-                        "CHƯA ĐỦ DỮ LIỆU: Không đo được "
-                        "độ rộng chân hoặc độ rộng vai."
+                    if stance_ratio_summary is None:
+                        st.warning(
+                            "CHƯA ĐỦ DỮ LIỆU: Không đo được "
+                            "độ rộng chân hoặc độ rộng vai."
+                        )
+                        danh_gia_tieu_chi_1.append(
+                            "CHƯA ĐỦ DỮ LIỆU"
+                        )
+
+                    elif stance_quality_summary != "Phù hợp":
+                        st.warning(
+                            "CHƯA ĐỦ CƠ SỞ KẾT LUẬN: Tỉ lệ đo được là "
+                            f"{stance_ratio_summary}, nhưng hướng quay "
+                            f"({goc_quay_summary}) có thể làm sai lệch "
+                            "phép đo trên ảnh 2D. Cần quan sát trực tiếp "
+                            "để xác nhận."
+                        )
+                        danh_gia_tieu_chi_1.append(
+                            "CHƯA ĐỦ DỮ LIỆU"
+                        )
+
+                    elif stance_ratio_summary >= 1.0:
+                        st.success(
+                            "ĐẠT: Tỉ lệ độ rộng chân so với vai là "
+                            f"{stance_ratio_summary}, bằng hoặc lớn hơn 1."
+                        )
+                        danh_gia_tieu_chi_1.append("ĐẠT")
+
+                    else:
+                        st.error(
+                            "CHƯA ĐẠT: Tỉ lệ độ rộng chân so với vai là "
+                            f"{stance_ratio_summary}, nhỏ hơn 1."
+                        )
+                        danh_gia_tieu_chi_1.append("CHƯA ĐẠT")
+
+                    # 2. Khụy gối
+                    st.markdown("**2. Hai gối khụy xuống hợp lý**")
+
+                    knee_intervals = item.get(
+                        "knee_phase_intervals", []
                     )
+
+                    bending_count = sum(
+                        1 for x in knee_intervals
+                        if x.get("giai_doan") == "Đang khụy gối"
+                    )
+
+                    holding_count = sum(
+                        1 for x in knee_intervals
+                        if x.get("giai_doan") == "Đang giữ tư thế thấp"
+                    )
+
+                    extending_count = sum(
+                        1 for x in knee_intervals
+                        if x.get("giai_doan") == "Đang duỗi gối"
+                    )
+
+                    knee_series = item.get(
+                        "knee_angle_series", []
+                    )
+
+                    valid_knee_angles = [
+                        x.get("average")
+                        for x in knee_series
+                        if isinstance(x.get("average"), (int, float))
+                    ]
+
+                    if valid_knee_angles:
+                        minimum_knee_angle = round(
+                            min(valid_knee_angles), 2
+                        )
+
+                        maximum_knee_angle = round(
+                            max(valid_knee_angles), 2
+                        )
+
+                        knee_angle_range = round(
+                            maximum_knee_angle - minimum_knee_angle, 2
+                        )
+
+                        st.write(
+                            f"• Góc gối nhỏ nhất: "
+                            f"{minimum_knee_angle}°"
+                        )
+
+                        st.write(
+                            f"• Góc gối lớn nhất: "
+                            f"{maximum_knee_angle}°"
+                        )
+
+                        st.write(
+                            f"• Khoảng biến thiên góc gối: "
+                            f"{knee_angle_range}°"
+                        )
+
+                    else:
+                        st.warning(
+                            "Chưa có chuỗi dữ liệu góc gối "
+                            "để xác định giá trị nhỏ nhất và lớn nhất."
+                        )
+
+                    if (
+                        knee_angle_summary is not None
+                        and bending_count > 0
+                        and holding_count > 0
+                    ):
+                        st.info(
+                            "ĐÃ GHI NHẬN: Có "
+                            f"{bending_count} giai đoạn khụy gối, "
+                            f"{holding_count} giai đoạn giữ thấp và "
+                            f"{extending_count} giai đoạn duỗi gối. "
+                            f"Góc gối trung bình: {knee_angle_summary}°. "
+                            "Các số đo hỗ trợ theo dõi diễn biến chuyển động. "
+                            "Cần quan sát trực tiếp để xác nhận "
+                            "mức độ khụy gối có hợp lý hay không."
+                        )
+                    else:
+                        st.warning(
+                            "CHƯA ĐỦ DỮ LIỆU: Chưa ghi nhận đầy đủ "
+                            "diễn biến khụy và giữ tư thế thấp."
+                        )
+
                     danh_gia_tieu_chi_1.append(
                         "CHƯA ĐỦ DỮ LIỆU"
                     )
 
-                elif stance_quality_summary != "Phù hợp":
-                    st.warning(
-                        "CHƯA ĐỦ CƠ SỞ KẾT LUẬN: Tỉ lệ đo được là "
-                        f"{stance_ratio_summary}, nhưng hướng quay "
-                        f"({goc_quay_summary}) có thể làm sai lệch "
-                        "phép đo trên ảnh 2D. Cần quan sát trực tiếp "
-                        "để xác nhận."
+                    # 3. Hạ thấp trọng tâm
+                    st.markdown("**3. Hạ thấp trọng tâm cơ thể**")
+
+                    hip_intervals = item.get(
+                        "hip_phase_intervals", []
                     )
+
+                    hip_lowering_count = sum(
+                        1 for x in hip_intervals
+                        if x.get("giai_doan") == "Hông đang hạ xuống"
+                    )
+
+                    if hip_position_summary is not None:
+                        st.info(
+                            "ĐÃ GHI NHẬN vị trí hông trên hình 2D là "
+                            f"{hip_position_summary}, với "
+                            f"{hip_lowering_count} giai đoạn hông hạ xuống. "
+                            "Dữ liệu này hỗ trợ quan sát chuyển động hông, "
+                            "chưa xác định trực tiếp trọng tâm cơ thể."
+                        )
+                    else:
+                        st.warning(
+                            "CHƯA ĐỦ DỮ LIỆU: Không có số đo vị trí hông."
+                        )
+
                     danh_gia_tieu_chi_1.append(
                         "CHƯA ĐỦ DỮ LIỆU"
                     )
 
-                elif stance_ratio_summary >= 1.0:
-                    st.success(
-                        "ĐẠT: Tỉ lệ độ rộng chân so với vai là "
-                        f"{stance_ratio_summary}, bằng hoặc lớn hơn 1."
-                    )
-                    danh_gia_tieu_chi_1.append("ĐẠT")
+                    # 4. Thân hơi ngả về trước
+                    st.markdown("**4. Thân người hơi ngả về trước**")
 
-                else:
-                    st.error(
-                        "CHƯA ĐẠT: Tỉ lệ độ rộng chân so với vai là "
-                        f"{stance_ratio_summary}, nhỏ hơn 1."
-                    )
-                    danh_gia_tieu_chi_1.append("CHƯA ĐẠT")
+                    if torso_lean_summary is not None:
+                        st.warning(
+                            "CHƯA ĐỦ DỮ LIỆU: Độ lệch vai và hông "
+                            f"trên ảnh 2D là {torso_lean_summary}°. "
+                            "Thông số này chưa xác định được hướng "
+                            "ngả trước của thân người."
+                        )
+                    else:
+                        st.warning(
+                            "CHƯA ĐỦ DỮ LIỆU: Thiếu số đo thân người."
+                        )
 
-            # 2. Khụy gối
-            st.markdown("**2. Hai gối khụy xuống hợp lý**")
-
-            knee_intervals = item.get(
-                "knee_phase_intervals", []
-            )
-
-            bending_count = sum(
-                1 for x in knee_intervals
-                if x.get("giai_doan") == "Đang khụy gối"
-            )
-
-            holding_count = sum(
-                1 for x in knee_intervals
-                if x.get("giai_doan") == "Đang giữ tư thế thấp"
-            )
-
-            extending_count = sum(
-                1 for x in knee_intervals
-                if x.get("giai_doan") == "Đang duỗi gối"
-            )
-
-            # Lấy chuỗi góc gối theo từng khung hình
-            knee_series = item.get(
-                "knee_angle_series", []
-            )
-
-            valid_knee_angles = [
-                x.get("average")
-                for x in knee_series
-                if isinstance(x.get("average"), (int, float))
-            ]
-
-            if valid_knee_angles:
-                minimum_knee_angle = round(
-                    min(valid_knee_angles), 2
-                )
-
-                maximum_knee_angle = round(
-                    max(valid_knee_angles), 2
-                )
-
-                knee_angle_range = round(
-                    maximum_knee_angle - minimum_knee_angle, 2
-                )
-
-                st.write(
-                    f"• Góc gối nhỏ nhất: "
-                    f"{minimum_knee_angle}°"
-                )
-
-                st.write(
-                    f"• Góc gối lớn nhất: "
-                    f"{maximum_knee_angle}°"
-                )
-
-                st.write(
-                    f"• Khoảng biến thiên góc gối: "
-                    f"{knee_angle_range}°"
-                )
-
-            else:
-                minimum_knee_angle = None
-                maximum_knee_angle = None
-
-                st.warning(
-                    "Chưa có chuỗi dữ liệu góc gối "
-                    "để xác định giá trị nhỏ nhất và lớn nhất."
-                )
-
-            if (
-                knee_angle_summary is not None
-                and bending_count > 0
-                and holding_count > 0
-            ):
-                st.info(
-                    "ĐÃ GHI NHẬN: Có "
-                    f"{bending_count} giai đoạn khụy gối, "
-                    f"{holding_count} giai đoạn giữ thấp và "
-                    f"{extending_count} giai đoạn duỗi gối. "
-                    f"Góc gối trung bình: {knee_angle_summary}°. "
-                    "Các số đo nhỏ nhất, lớn nhất và khoảng biến thiên "
-                    "hỗ trợ theo dõi diễn biến chuyển động. "
-                    "Cần quan sát trực tiếp để xác nhận "
-                    "mức độ khụy gối có hợp lý hay không."
-                )
-            else:
-                st.warning(
-                    "CHƯA ĐỦ DỮ LIỆU: Chưa ghi nhận đầy đủ "
-                    "diễn biến khụy và giữ tư thế thấp."
-                )
-
-                danh_gia_tieu_chi_1.append(
-                    "CHƯA ĐỦ DỮ LIỆU"
-                )
-
-                # 3. Hạ thấp trọng tâm
-                st.markdown("**3. Hạ thấp trọng tâm cơ thể**")
-
-                hip_intervals = item.get(
-                    "hip_phase_intervals", []
-                )
-
-                hip_lowering_count = sum(
-                    1 for x in hip_intervals
-                    if x.get("giai_doan") == "Hông đang hạ xuống"
-                )
-
-                if hip_position_summary is not None:
-                    st.info(
-                        "ĐÃ GHI NHẬN vị trí hông trên hình 2D là "
-                        f"{hip_position_summary}, với "
-                        f"{hip_lowering_count} giai đoạn hông hạ xuống. "
-                        "Dữ liệu này hỗ trợ quan sát chuyển động hông, "
-                        "chưa xác định trực tiếp trọng tâm cơ thể."
-                    )
-                else:
-                    st.warning(
-                        "CHƯA ĐỦ DỮ LIỆU: Không có số đo vị trí hông."
+                    danh_gia_tieu_chi_1.append(
+                        "CHƯA ĐỦ DỮ LIỆU"
                     )
 
-                danh_gia_tieu_chi_1.append(
-                    "CHƯA ĐỦ DỮ LIỆU"
-                )
+                    # 5. Di chuyển đến vị trí bóng rơi
+                    st.markdown("**5. Di chuyển đến vị trí bóng rơi**")
 
-                # 4. Thân hơi ngả về trước
-                st.markdown("**4. Thân người hơi ngả về trước**")
-
-                if torso_lean_summary is not None:
-                    st.warning(
-                        "CHƯA ĐỦ DỮ LIỆU: Độ lệch vai và hông "
-                        f"trên ảnh 2D là {torso_lean_summary}°. "
-                        "Thông số này chưa xác định được hướng "
-                        "ngả trước của thân người."
-                    )
-                else:
-                    st.warning(
-                        "CHƯA ĐỦ DỮ LIỆU: Thiếu số đo thân người."
+                    movement_count = movement_summary.get(
+                        "so_lan_do", 0
                     )
 
-                danh_gia_tieu_chi_1.append(
-                    "CHƯA ĐỦ DỮ LIỆU"
-                )
+                    if movement_count > 0:
+                        st.info(
+                            f"ĐÃ GHI NHẬN {movement_count} lần đo "
+                            "dịch chuyển cơ thể. Tuy nhiên, hệ thống "
+                            "chưa nhận diện vị trí bóng nên chưa thể "
+                            "xác định người chơi có di chuyển đến điểm "
+                            "rơi bóng hay không."
+                        )
+                    else:
+                        st.warning(
+                            "CHƯA ĐỦ DỮ LIỆU: Chưa ghi nhận "
+                            "dịch chuyển cơ thể."
+                        )
 
-                # 5. Di chuyển đến vị trí bóng rơi
-                st.markdown("**5. Di chuyển đến vị trí bóng rơi**")
-
-                movement_count = movement_summary.get(
-                    "so_lan_do", 0
-                )
-
-                if movement_count > 0:
-                    st.info(
-                        f"ĐÃ GHI NHẬN {movement_count} lần đo "
-                        "dịch chuyển cơ thể. Tuy nhiên, hệ thống "
-                        "chưa nhận diện vị trí bóng nên chưa thể "
-                        "xác định người chơi có di chuyển đến điểm "
-                        "rơi bóng hay không."
-                    )
-                else:
-                    st.warning(
-                        "CHƯA ĐỦ DỮ LIỆU: Chưa ghi nhận "
-                        "dịch chuyển cơ thể."
+                    danh_gia_tieu_chi_1.append(
+                        "CHƯA ĐỦ DỮ LIỆU"
                     )
 
-                danh_gia_tieu_chi_1.append(
-                    "CHƯA ĐỦ DỮ LIỆU"
-                )
+                    # KẾT LUẬN CHUNG
+                    st.markdown("#### 🎯 Kết luận chung tiêu chí 1")
 
-                # KẾT LUẬN CHUNG
-                st.markdown("#### 🎯 Kết luận chung tiêu chí 1")
+                    if all(
+                        x == "ĐẠT"
+                        for x in danh_gia_tieu_chi_1
+                    ):
+                        st.success("ĐẠT TIÊU CHÍ 1")
 
-                if all(
-                    x == "ĐẠT"
-                    for x in danh_gia_tieu_chi_1
-                ):
-                    st.success("ĐẠT TIÊU CHÍ 1")
+                    elif any(
+                        x == "CHƯA ĐẠT"
+                        for x in danh_gia_tieu_chi_1
+                    ):
+                        st.error(
+                            "CHƯA ĐẠT TIÊU CHÍ 1: "
+                            "Có ít nhất một nội dung chưa đáp ứng."
+                        )
 
-                elif any(
-                    x == "CHƯA ĐẠT"
-                    for x in danh_gia_tieu_chi_1
-                ):
-                    st.error(
-                        "CHƯA ĐẠT TIÊU CHÍ 1: "
-                        "Có ít nhất một nội dung chưa đáp ứng."
+                    else:
+                        st.warning(
+                            "CHƯA ĐỦ DỮ LIỆU KẾT LUẬN TIÊU CHÍ 1. "
+                            "Một số nội dung cần được quan sát trực tiếp "
+                            "hoặc bổ sung khả năng nhận diện."
+                        )
+
+                    st.caption(
+                        "Kết quả đánh giá dựa trên dữ liệu video 2D "
+                        "và các quy tắc phân tích của chương trình. "
+                        "Những nội dung chưa đủ bằng chứng không được "
+                        "tự động kết luận đạt hoặc chưa đạt. Hướng quay: "
+                        f"{goc_quay_summary or 'Không xác định'}."
                     )
-
-                else:
-                    st.warning(
-                        "CHƯA ĐỦ DỮ LIỆU KẾT LUẬN TIÊU CHÍ 1. "
-                        "Một số nội dung cần được quan sát trực tiếp "
-                        "hoặc bổ sung khả năng nhận diện."
-                    )
-
-                st.caption(
-                    "Kết quả đánh giá dựa trên dữ liệu video 2D "
-                    "và các quy tắc phân tích của chương trình. "
-                    "Những nội dung chưa đủ bằng chứng không được "
-                    "tự động kết luận đạt hoặc chưa đạt. Hướng quay: "
-                    f"{goc_quay_summary or 'Không xác định'}."
-                )
 
 
                 # Phân tích và đánh giá tư thế chuẩn bị
