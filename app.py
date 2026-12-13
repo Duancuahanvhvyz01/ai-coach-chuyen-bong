@@ -3193,22 +3193,20 @@ if video:
                         "do_rong_chan_so_voi_vai"
                     )
 
+                    if goc_quay_summary == "Gần chính diện":
+                        st.warning(
+                            "Video được nhận diện ở góc gần chính diện. "
+                            "Tỉ lệ đo chỉ phản ánh hình chiếu 2D, "
+                            "cần quan sát trực tiếp để kết luận "
+                            "độ rộng chân có đạt tiêu chí hay không."
+                        )
 
-                        if goc_quay_summary == "Gần chính diện":
-                            st.warning(
-                                "Video được nhận diện ở góc gần chính diện. "
-                                "Tỉ lệ đo chỉ phản ánh hình chiếu 2D, "
-                                "cần quan sát trực tiếp để kết luận "
-                                "độ rộng chân có đạt tiêu chí hay không."
-                            )
-
-                        elif goc_quay_summary == "Không xác định":
-                            st.warning(
-                                "Chưa xác định được hướng quay. "
-                                "Không đủ cơ sở để kết luận độ rộng chân "
-                                "từ phép đo hình chiếu 2D."
-                            )
-
+                    elif goc_quay_summary == "Không xác định":
+                        st.warning(
+                            "Chưa xác định được hướng quay. "
+                            "Không đủ cơ sở để kết luận độ rộng chân "
+                            "từ phép đo hình chiếu 2D."
+                        )
                         else:
                             st.warning(
                                 f"Video được nhận diện ở hướng: "
