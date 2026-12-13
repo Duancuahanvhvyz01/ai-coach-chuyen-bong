@@ -3243,9 +3243,9 @@ if video:
                     "diễn biến khụy và giữ tư thế thấp."
                 )
 
-            danh_gia_tieu_chi_1.append(
-                "CHƯA ĐỦ DỮ LIỆU"
-            )
+                danh_gia_tieu_chi_1.append(
+                    "CHƯA ĐỦ DỮ LIỆU"
+                )
 
                 # 3. Hạ thấp trọng tâm
                 st.markdown("**3. Hạ thấp trọng tâm cơ thể**")
