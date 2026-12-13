@@ -18,22 +18,7 @@ st.set_page_config(
     page_icon="🏐",
     layout="wide"
 )
-REFERENCE_IMAGE_PATH = Path(__file__).parent / "ảnh tuthecbi.jpg"
 
-reference_image = None
-
-if REFERENCE_IMAGE_PATH.exists():
-    reference_image = Image.open(
-        REFERENCE_IMAGE_PATH
-    ).convert("RGB")
-
-    st.image(
-        reference_image,
-        caption="Ảnh mẫu tư thế chuẩn bị",
-        use_container_width=True
-    )
-else:
-    st.warning("Chưa tìm thấy file ảnh mẫu.")
 
 st.title("🏐 AI Coach - Hỗ trợ học sinh lớp 10 rèn luyện kỹ thuật chuyền bóng tại trường THPT Đoàn Văn Tố")
 
@@ -283,97 +268,8 @@ def analyze_ready_posture(points, width, height):
             "Cần quan sát trực tiếp để xác nhận tư thế phù hợp."
         )
     }
-def analyze_reference_image(image):
-    get_model()
 
-    image = image.convert("RGB")
-    image_array = np.array(image)
 
-    height, width = image_array.shape[:2]
-
-    mp_image = mp.Image(
-        image_format=mp.ImageFormat.SRGB,
-        data=image_array
-    )
-
-    options = vision.PoseLandmarkerOptions(
-        base_options=python.BaseOptions(
-            model_asset_path=str(MODEL)
-        ),
-        running_mode=vision.RunningMode.IMAGE,
-        num_poses=1,
-        min_pose_detection_confidence=0.6,
-        min_pose_presence_confidence=0.6
-    )
-
-    with vision.PoseLandmarker.create_from_options(
-        options
-    ) as landmarker:
-        result = landmarker.detect(mp_image)
-
-    if not result.pose_landmarks:
-        return {
-            "trang_thai": "Không nhận diện được người trong ảnh"
-        }
-
-    points = result.pose_landmarks[0]
-
-    return analyze_ready_posture(
-        points,
-        width,
-        height
-    )
-
-def compare_ready_posture(reference, student, student_angle=None):
-    if (
-        reference.get("trang_thai") != "Đủ dữ liệu đo"
-        or student.get("trang_thai") != "Đủ dữ liệu đo"
-    ):
-        return {
-            "trang_thai": "Không đủ dữ liệu để so sánh"
-        }
-
-    reference_angle = reference.get("goc_quay")
-
-    if student_angle is None:
-        student_angle = student.get("goc_quay")
-
-    comparisons = {
-        "do_rong_chan_so_voi_vai": "Độ rộng chân",
-        "goc_goi_trung_binh": "Góc gối trung bình",
-        "vi_tri_hong_tuong_doi": "Vị trí hông"
-    }
-    result = {}
-
-    for key, label in comparisons.items():
-        reference_value = reference.get(key)
-        student_value = student.get(key)
-
-        if reference_value is None or student_value is None:
-            result[key] = {
-                "ten": label,
-                "trang_thai": "Không đủ dữ liệu"
-            }
-            continue
-
-        result[key] = {
-            "ten": label,
-            "anh_mau": reference_value,
-            "hoc_sinh": student_value,
-            "chenh_lech": round(
-                abs(reference_value - student_value), 3
-            )
-        }
-
-    return {
-        "trang_thai": "Đã so sánh",
-        "goc_quay_anh_mau": reference_angle,
-        "goc_quay_hoc_sinh": student_angle,
-        "goc_quay_tuong_dong": (
-            reference_angle == student_angle
-        ),
-        "chi_tiet": result
-    }
 def analyze_arm_posture(points, width, height):
     left_shoulder = points[11]
     right_shoulder = points[12]
@@ -1133,17 +1029,7 @@ def analyze(path, mode):
                                 "do_rong_chan": current_stance,
                                 "vi_tri_hong": current_hip
                             }
-                        reference_comparison = None
-
-                        reference_data = globals().get(
-                            "reference_result"
-                        )
-
-                        if reference_data is not None:
-                            reference_comparison = compare_ready_posture(
-                                reference_data,
-                                ready_posture
-                            )                            
+                     
                         pose_data.append({
                             "frame": int(frame_no),
                             "timestamp": round(frame_no / fps, 3),
@@ -1152,7 +1038,6 @@ def analyze(path, mode):
                                 person["points"], width, height
                             ),
                             "ready_posture": ready_posture,
-                            "reference_comparison": reference_comparison,                            
                             "movement_change": movement_change,
                             "center_movement": tracks[track_id].get(
                                 "center_movement"
@@ -1427,42 +1312,7 @@ mode = st.radio(
 )
 
 st.divider()
-# Phân tích ảnh mẫu tư thế
-if reference_image is not None:
-    st.subheader("🔍 Phân tích tư thế ảnh mẫu")
 
-    reference_result = analyze_reference_image(
-       reference_image
-    )
-    if reference_result.get("trang_thai") == "Đủ dữ liệu đo":
-        st.success("Đã nhận diện và đo được tư thế trong ảnh mẫu.")
-
-        st.write(
-            "Độ rộng chân so với vai:",
-            reference_result["do_rong_chan_so_voi_vai"]
-        )
-
-        st.write(
-            "Góc gối trung bình:",
-            reference_result["goc_goi_trung_binh"]
-        )
-
-        st.write(
-            "Độ lệch ngang giữa tâm vai và tâm hông trên ảnh (độ):",
-            reference_result["do_nghieng_than_trong_hinh"]
-        )
-        st.write(
-            "Vị trí hông tương đối:",
-            reference_result["vi_tri_hong_tuong_doi"]
-        )
-
-    else:
-        st.warning(
-            reference_result.get(
-                "trang_thai",
-                "Không đủ dữ liệu để phân tích ảnh mẫu."
-            )
-        )
 # Khu vực tải video
 st.header("🎥 Video đầu vào")
 # Lưu kết quả phân tích trong phiên làm việc
@@ -3167,108 +3017,29 @@ if video:
                             "Đã đo được các thông số tư thế chuẩn bị."
                         )
                     )
-                    # So sánh tư thế với ảnh mẫu
-                    if reference_image is not None:
-                        st.markdown("#### 📊 So sánh với ảnh mẫu")
+                    # Đánh giá độ rộng chân theo tiêu chí giáo viên
+                    stance_ratio = ready.get(
+                        "do_rong_chan_so_voi_vai"
+                    )
 
-                        comparison = compare_ready_posture(
-                            reference_result,
-                            ready,
-                            item.get("direction")
-                        )
+                    st.markdown("#### 🤖 Đánh giá độ rộng chân")
+
+                    if stance_ratio is not None:
                         st.write(
-                            "Góc quay ảnh mẫu:",
-                            reference_result.get("goc_quay")
-                        )
-                        st.write(
-                            "Góc quay video:",
-                            item.get("direction")
-                        )
-                        st.write(
-                            "Góc quay trong tư thế:",
-                            ready.get("goc_quay")
+                            f"Tỉ lệ độ rộng chân so với vai: "
+                            f"{stance_ratio}"
                         )
 
-                        comparison = compare_ready_posture(
-                            reference_result,
-                            ready,
-                            item.get("direction")
-                        )                        
-                        if (
-                            comparison["trang_thai"] == "Đã so sánh"
-                            and comparison.get("goc_quay_tuong_dong")
-                        ):
-                            comparison_rows = []
-
-                            for key, data in comparison["chi_tiet"].items():
-                                if "chenh_lech" not in data:
-                                    continue
-
-                                unit = (
-                                    "°"
-                                    if key == "goc_goi_trung_binh"
-                                    else ""
-                                )
-
-                                comparison_rows.append({
-                                    "Thông số": data["ten"],
-                                    "Ảnh mẫu": data["anh_mau"],
-                                    "Học sinh": data["hoc_sinh"],
-                                    "Chênh lệch": (
-                                        f'{data["chenh_lech"]}{unit}'
-                                    )
-                                })
-
-                            if comparison_rows:
-                                header = """
-| Thông số | Ảnh mẫu | Học sinh | Chênh lệch |
-|:---|---:|---:|---:|
-"""
-                                rows = ""
-
-                                for row in comparison_rows:
-                                    rows += (
-                                        f'| {row["Thông số"]} '
-                                        f'| {row["Ảnh mẫu"]} '
-                                        f'| {row["Học sinh"]} '
-                                        f'| {row["Chênh lệch"]} |\n'
-                                    )
-
-                                st.markdown(header + rows)
-                            st.caption(
-                                "Chênh lệch càng nhỏ nghĩa là thông số "
-                                "càng gần ảnh mẫu. Đây không phải điểm "
-                                "chấm kỹ thuật chính thức."
-                            )
-                            # Đánh giá độ rộng chân
-                            stance_ratio = ready.get(
-                                "do_rong_chan_so_voi_vai"
-                            )
-
-                            st.markdown("#### 🤖 Đánh giá độ rộng chân")
-
-                            if stance_ratio is not None:
-                                st.write(
-                                    f"Tỉ lệ độ rộng chân so với vai: "
-                                    f"{stance_ratio}"
-                                )
-
-                                st.warning(
-                                    "Chưa thể kết luận đạt hay chưa đạt "
-                                    "tiêu chí độ rộng chân chỉ từ số liệu "
-                                    "hình chiếu 2D. Cần quan sát trực tiếp "
-                                    "hoặc sử dụng góc quay phù hợp."
-                                )
-                            else:
-                                st.info(
-                                    "Chưa đủ dữ liệu để đánh giá độ rộng chân."
-                                )
-                        elif comparison["trang_thai"] == "Đã so sánh":
-                            st.warning(
-                                "Góc quay ảnh mẫu và video không tương đồng. "
-                                "Không thực hiện so sánh số liệu để tránh "
-                                "đưa ra nhận xét thiếu chính xác."
-                            )                                
+                        st.warning(
+                            "Chưa thể kết luận đạt hay chưa đạt "
+                            "tiêu chí độ rộng chân chỉ từ số liệu "
+                            "hình chiếu 2D. Cần quan sát trực tiếp "
+                            "hoặc sử dụng góc quay phù hợp."
+                        )
+                    else:
+                        st.info(
+                            "Chưa đủ dữ liệu để đánh giá độ rộng chân."
+                        )
                     # Phân tích và đánh giá tư thế chuẩn bị
                     st.markdown("### 🤖 Phân tích và đánh giá")
 
