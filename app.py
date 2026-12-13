@@ -3226,10 +3226,6 @@ if video:
                     st.markdown("### 🤖 Phân tích và đánh giá")
 
                     comments = []
-                    # Phân tích và đánh giá tư thế chuẩn bị
-                    st.markdown("### 🤖 Phân tích và đánh giá")
-
-                    comments = []
 
                     left_knee = ready.get("goc_goi_trai")
                     right_knee = ready.get("goc_goi_phai")
