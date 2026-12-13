@@ -1323,15 +1323,24 @@ st.header("🎥 Video đầu vào")
 # Lưu kết quả phân tích trong phiên làm việc
 if "analysis_result" not in st.session_state:
     st.session_state.analysis_result = None
+# Lưu dữ liệu video thầy làm mẫu tham chiếu
+if "reference_pose_data" not in st.session_state:
+    st.session_state.reference_pose_data = None
+
+if "reference_video_name" not in st.session_state:
+    st.session_state.reference_video_name = None    
 
 if "last_video_hash" not in st.session_state:
     st.session_state.last_video_hash = None
+
+is_reference_video = st.checkbox(
+    "Video này là video thầy thực hiện đúng kỹ thuật (mẫu chuẩn)"
+)
 
 video = st.file_uploader(
     "Tải video cần phân tích lên",
     type=["mp4", "mov", "avi", "m4v"]
 )
-
 # Kiểm tra video mới
 if video is not None:
     current_video_hash = hashlib.sha256(
@@ -1401,6 +1410,12 @@ if video:
                 "result_video": result_video
             }
 
+            # Nếu đây là video thầy, lưu dữ liệu làm mẫu tham chiếu
+            if is_reference_video:
+                st.session_state.reference_pose_data = pose_data
+                st.session_state.reference_video_name = video.name
+
+                st.success("Đã lưu dữ liệu video thầy làm mẫu tham chiếu!")
             st.success("Đã xử lý video thành công!")
 
         except Exception as e:
