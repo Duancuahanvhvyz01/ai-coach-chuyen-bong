@@ -3014,30 +3014,7 @@ if video:
                         "hip_phase_summary", {}
                     )
 
-                    st.markdown("**📊 Tổng hợp chuyển động hông:**")
 
-                    for phase_name in [
-                        "Hông đang hạ xuống",
-                        "Vị trí hông tương đối ổn định",
-                        "Hông đang nâng lên"
-                    ]:
-                        phase_data = hip_phase_summary.get(
-                            phase_name, {}
-                        )
-
-                        st.write(
-                            f"• {phase_name}: "
-                            f"{phase_data.get('so_giai_doan', 0)} giai đoạn, "
-                            f"tổng thời lượng "
-                            f"{phase_data.get('tong_thoi_luong', 0)} giây"
-                        )
-
-                    st.caption(
-                        "Kết quả phản ánh xu hướng thay đổi vị trí hông "
-                        "trên hình chiếu 2D, không phải phép đo trực tiếp "
-                        "trọng tâm cơ thể và không thay thế tiêu chí chấm điểm "
-                        "của giáo viên."
-                    )                    
                     # Tổng hợp và kết luận phân tích tiêu chí 1
                     st.markdown("**📋 Kết luận phân tích tiêu chí 1:**")
 
