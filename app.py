@@ -1328,7 +1328,10 @@ if "reference_pose_data" not in st.session_state:
     st.session_state.reference_pose_data = None
 
 if "reference_video_name" not in st.session_state:
-    st.session_state.reference_video_name = None    
+    st.session_state.reference_video_name = None
+# Lưu kết quả phân tích tổng hợp của video thầy
+if "reference_summary" not in st.session_state:
+    st.session_state.reference_summary = None    
 
 if "last_video_hash" not in st.session_state:
     st.session_state.last_video_hash = None
@@ -2316,7 +2319,14 @@ if video:
 
                 item["ti_le_nhan_dien"] = round(
                     len(valid_ready) / len(player_items) * 100, 1
-                ) if player_items else 0                    
+                ) if player_items else 0
+            # Lưu kết quả tổng hợp nếu đây là video thầy
+            if is_reference_video:
+                st.session_state.reference_summary = latest_by_id
+
+                st.success(
+                    "Đã lưu đầy đủ kết quả phân tích video thầy làm mẫu!"
+                )                
             for track_id, item in latest_by_id.items():
                 st.subheader(f"Người chơi ID {track_id}")
                 col1, col2, col3 = st.columns(3)
