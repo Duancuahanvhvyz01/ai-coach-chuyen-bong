@@ -3245,41 +3245,61 @@ if video:
                     # 1. Độ rộng chân
                     st.markdown("**1. Hai chân rộng bằng hoặc hơn vai**")
 
-                    if stance_ratio_summary is None:
-                        st.warning(
-                            "CHƯA ĐỦ DỮ LIỆU: Không đo được "
-                            "độ rộng chân hoặc độ rộng vai."
+                    if (
+                        stance_ratio_summary is None
+                        or not isinstance(
+                            teacher_stance_ratio, (int, float)
                         )
-                        danh_gia_tieu_chi_1.append(
-                            "CHƯA ĐỦ DỮ LIỆU"
+                    ):
+                        st.warning(
+                            "CHƯA ĐỦ DỮ LIỆU: Không có đủ số đo "
+                            "độ rộng chân của học sinh và video thầy."
                         )
 
-                    elif stance_quality_summary != "Phù hợp":
-                        st.warning(
-                            "CHƯA ĐỦ CƠ SỞ KẾT LUẬN: Tỉ lệ đo được là "
-                            f"{stance_ratio_summary}, nhưng hướng quay "
-                            f"({goc_quay_summary}) có thể làm sai lệch "
-                            "phép đo trên ảnh 2D. Cần quan sát trực tiếp "
-                            "để xác nhận."
-                        )
-                        danh_gia_tieu_chi_1.append(
-                            "CHƯA ĐỦ DỮ LIỆU"
+                    elif stance_quality_summary == "Có thể đối chiếu":
+                        difference = round(
+                            stance_ratio_summary - teacher_stance_ratio,
+                            3
                         )
 
-                    elif stance_ratio_summary >= 1.0:
-                        st.success(
-                            "ĐẠT: Tỉ lệ độ rộng chân so với vai là "
-                            f"{stance_ratio_summary}, bằng hoặc lớn hơn 1."
+                        st.write(
+                            f"• Video thầy: {teacher_stance_ratio}"
                         )
-                        danh_gia_tieu_chi_1.append("ĐẠT")
+                        st.write(
+                            f"• Video học sinh: {stance_ratio_summary}"
+                        )
+                        st.write(
+                            f"• Chênh lệch so với video thầy: "
+                            f"{difference}"
+                        )
+
+                        st.info(
+                            "Hai video có cùng hướng quay. "
+                            "Số đo học sinh thấp hơn số đo video thầy."
+                            if difference < 0
+                            else
+                            "Hai video có cùng hướng quay. "
+                            "Số đo học sinh bằng hoặc cao hơn số đo video thầy."
+                            if difference >= 0
+                            else ""
+                        )
+
+                        st.caption(
+                            "Đây là đối chiếu số đo hình chiếu 2D, "
+                            "không phải kết luận đạt hoặc chưa đạt. "
+                            "Cần xem xét thêm tư thế thực tế trong video."
+                        )
 
                     else:
-                        st.error(
-                            "CHƯA ĐẠT: Tỉ lệ độ rộng chân so với vai là "
-                            f"{stance_ratio_summary}, nhỏ hơn 1."
+                        st.warning(
+                            "CHƯA ĐỦ CƠ SỞ ĐỐI CHIẾU: "
+                            "Hai video khác hướng quay hoặc chưa xác định "
+                            "được hướng quay."
                         )
-                        danh_gia_tieu_chi_1.append("CHƯA ĐẠT")
 
+                    danh_gia_tieu_chi_1.append(
+                        "CHƯA ĐỦ DỮ LIỆU"
+                    )
                     # 2. Khụy gối
                     st.markdown("**2. Hai gối khụy xuống hợp lý**")
 
