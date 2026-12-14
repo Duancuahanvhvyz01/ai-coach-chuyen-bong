@@ -1349,7 +1349,7 @@ def analyze(path, mode):
 
 # ==============================
 
-GIAO DIỆN AI COACH
+#GIAO DIỆN AI COACH
 
 # ==============================
 
