@@ -1381,7 +1381,7 @@ horizontal=True
 
 st.divider()
 
-Khu vực tải video
+# Khu vực tải video
 
 st.header("🎥 Video đầu vào")
 
