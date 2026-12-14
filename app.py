@@ -1423,1008 +1423,1005 @@ if video:
     st.video(video)
 
     if st.button("🚀 Bắt đầu phân tích", use_container_width=True):
-    temp = None
-    normalized = None
-    result_file = None
+        temp = None
+        normalized = None
+        result_file = None
 
-    try:
-        suffix = Path(video.name).suffix or ".mp4"
+        try:
+            suffix = Path(video.name).suffix or ".mp4"
 
-        with tempfile.NamedTemporaryFile(
-            delete=False, suffix=suffix
-        ) as f:
-            f.write(video.getbuffer())
-            temp = f.name
+            with tempfile.NamedTemporaryFile(
+                delete=False, suffix=suffix
+            ) as f:
+                f.write(video.getbuffer())
+                temp = f.name
 
-        # Chuẩn hóa chiều video bằng FFmpeg
-        normalized = tempfile.NamedTemporaryFile(
-            delete=False, suffix=".mp4"
-        ).name
+            # Chuẩn hóa chiều video bằng FFmpeg
+            normalized = tempfile.NamedTemporaryFile(
+                delete=False, suffix=".mp4"
+            ).name
 
-        subprocess.run(
-            [
-                "ffmpeg", "-y",
-                "-i", temp,
-                "-map", "0:v:0",
-                "-map", "0:a?",
-                "-c:v", "libx264",
-                "-pix_fmt", "yuv420p",
-                "-c:a", "aac",
-                "-movflags", "+faststart",
-                normalized
-            ],
-            check=True,
-            capture_output=True,
-            text=True
-        )
-
-        # Nhận diện và phân tích video
-        with st.spinner("Đang nhận diện và phân tích video..."):
-            result_file, preview, total, detected, player_ids, pose_data = analyze(
-                normalized, mode
+            subprocess.run(
+                [
+                    "ffmpeg", "-y",
+                    "-i", temp,
+                    "-map", "0:v:0",
+                    "-map", "0:a?",
+                    "-c:v", "libx264",
+                    "-pix_fmt", "yuv420p",
+                    "-c:a", "aac",
+                    "-movflags", "+faststart",
+                    normalized
+                ],
+                check=True,
+                capture_output=True,
+                text=True
             )
 
-        # Đọc video kết quả thành dữ liệu trong bộ nhớ
-        with open(result_file, "rb") as f:
-            result_video = f.read()
+            # Nhận diện và phân tích video
+            with st.spinner("Đang nhận diện và phân tích video..."):
+                result_file, preview, total, detected, player_ids, pose_data = analyze(
+                    normalized, mode
+                )
+            # Đọc video kết quả thành dữ liệu trong bộ nhớ
+            with open(result_file, "rb") as f:
+                result_video = f.read()
 
-        # Lưu toàn bộ kết quả vào session_state
-        st.session_state.analysis_result = {
-            "preview": preview,
-            "total": total,
-            "detected": detected,
-            "player_ids": player_ids,
-            "pose_data": pose_data,
-            "result_video": result_video
-        }
+            # Lưu toàn bộ kết quả vào session_state
+            st.session_state.analysis_result = {
+                "preview": preview,
+                "total": total,
+                "detected": detected,
+                "player_ids": player_ids,
+                "pose_data": pose_data,
+                "result_video": result_video
+            }
 
-        st.success("Đã xử lý video thành công!")
+            st.success("Đã xử lý video thành công!")
 
-    except Exception as e:
-        st.error("Phân tích thất bại:")
-        st.code(str(e))
+        except Exception as e:
+            st.error("Phân tích thất bại:")
+            st.code(str(e))
 
-    finally:
-        for file_path in (temp, normalized):
-            if file_path and os.path.exists(file_path):
-                os.remove(file_path)
+        finally:
+            for file_path in (temp, normalized):
+                if file_path and os.path.exists(file_path):
+                    os.remove(file_path)
+
 
 # Hiển thị kết quả đã lưu
 
 if st.session_state.analysis_result is not None:
 
-result = st.session_state.analysis_result
+    result = st.session_state.analysis_result
 
-json_data = json.dumps(
-    result["pose_data"],
-    ensure_ascii=False,
-    indent=2
-)
-
-st.download_button(
-    "📥 Tải dữ liệu khung xương (JSON)",
-    data=json_data,
-    file_name="du_lieu_khung_xuong.json",
-    mime="application/json"
-)
-
-# Thông tin tổng quan
-st.header("📊 Kết quả tổng quan")
-
-col1, col2 = st.columns(2)
-
-with col1:
-    st.metric("Tổng số khung hình", result["total"])
-
-with col2:
-    st.metric(
-        "Khung hình nhận diện được",
-        result["detected"]
+    json_data = json.dumps(
+        result["pose_data"],
+        ensure_ascii=False,
+        indent=2
     )
 
-# Hình ảnh phân tích
-if result["preview"] is not None:
-    st.subheader("🖼️ Hình ảnh nhận diện")
-    st.image(
-        result["preview"],
-        caption="Khung hình phân tích cuối cùng"
+    st.download_button(
+        "📥 Tải dữ liệu khung xương (JSON)",
+        data=json_data,
+        file_name="du_lieu_khung_xuong.json",
+        mime="application/json"
     )
 
-# Video kết quả
-st.subheader("🎬 Video sau phân tích")
-st.video(result["result_video"])
+    # Thông tin tổng quan
+    st.header("📊 Kết quả tổng quan")
 
-st.download_button(
-    "⬇️ Tải video kết quả",
-    data=result["result_video"],
-    file_name="ket_qua.mp4",
-    mime="video/mp4",
-    use_container_width=True
-)
+    col1, col2 = st.columns(2)
 
-# Khu vực kết quả từng người
-st.divider()
-st.header("👥 Kết quả theo từng người")
+    with col1:
+        st.metric("Tổng số khung hình", result["total"])
 
-player_ids = result["player_ids"]
+    with col2:
+        st.metric(
+            "Khung hình nhận diện được",
+            result["detected"]
+        )
 
-if player_ids:
-    st.write(
-        f"Tổng số người chơi đã nhận diện: {len(player_ids)}"
+    # Hình ảnh phân tích
+    if result["preview"] is not None:
+        st.subheader("🖼️ Hình ảnh nhận diện")
+        st.image(
+            result["preview"],
+            caption="Khung hình phân tích cuối cùng"
+        )
+
+    # Video kết quả
+    st.subheader("🎬 Video sau phân tích")
+    st.video(result["result_video"])
+
+    st.download_button(
+        "⬇️ Tải video kết quả",
+        data=result["result_video"],
+        file_name="ket_qua.mp4",
+        mime="video/mp4",
+        use_container_width=True
     )
 
-    cols = st.columns(len(player_ids))
+    # Khu vực kết quả từng người
+    st.divider()
+    st.header("👥 Kết quả theo từng người")
 
-    for col, track_id in zip(cols, player_ids):
-        with col:
-            st.metric(
-                f"Người chơi ID {track_id}",
-                "Đã nhận diện"
-            )
-else:
-    st.warning("Chưa nhận diện được người chơi nào.")
+    player_ids = result["player_ids"]
 
-# Khu vực đánh giá kỹ thuật
-st.header("📝 Đánh giá kỹ thuật")
+    if player_ids:
+        st.write(
+            f"Tổng số người chơi đã nhận diện: {len(player_ids)}"
+        )
 
-pose_data = result["pose_data"]
+        cols = st.columns(len(player_ids))
 
-if pose_data:
-    # Gom toàn bộ dữ liệu theo từng người chơi
-    items_by_id = {}
-            for item in pose_data:
-                track_id = item["id"]
+        for col, track_id in zip(cols, player_ids):
+            with col:
+                st.metric(
+                    f"Người chơi ID {track_id}",
+                    "Đã nhận diện"
+                )
+    else:
+        st.warning("Chưa nhận diện được người chơi nào.")
 
-                if track_id not in items_by_id:
-                    items_by_id[track_id] = []
+    # Khu vực đánh giá kỹ thuật
+    st.header("📝 Đánh giá kỹ thuật")
 
-                items_by_id[track_id].append(item)
+    pose_data = result["pose_data"]
 
-            # Giữ dữ liệu khung hình cuối để làm thông tin gốc
-            latest_by_id = {
-                track_id: items[-1]
-                for track_id, items in items_by_id.items()
-            }
-            # Tổng hợp tư thế bằng giá trị trung vị
-            for track_id, item in latest_by_id.items():
-                player_items = items_by_id[track_id]
-                # Tổng hợp độ dịch chuyển của người chơi
-                movement_values = [
-                    x["center_movement"]
-                    for x in player_items
-                    if isinstance(x.get("center_movement"), (int, float))
-                ]
+    if pose_data:
+        # Gom toàn bộ dữ liệu theo từng người chơi
+        items_by_id = {}
 
-                movement_values = [
-                    x["center_movement"]
-                    for x in player_items
-                    if isinstance(x.get("center_movement"), (int, float))
-                ]
+        for item in pose_data:
+            track_id = item["id"]
 
-                movement_pixels = [
-                    x["center_movement_pixels"]
-                    for x in player_items
-                    if isinstance(
-                        x.get("center_movement_pixels"), (int, float)
+            if track_id not in items_by_id:
+                items_by_id[track_id] = []
+
+            items_by_id[track_id].append(item)
+
+        # Giữ dữ liệu khung hình cuối để làm thông tin gốc
+        latest_by_id = {
+            track_id: items[-1]
+            for track_id, items in items_by_id.items()
+        }
+
+        # Tổng hợp tư thế bằng giá trị trung vị
+        for track_id, item in latest_by_id.items():
+            player_items = items_by_id[track_id]
+
+            # Tổng hợp độ dịch chuyển của người chơi
+            movement_values = [
+                x["center_movement"]
+                for x in player_items
+                if isinstance(x.get("center_movement"), (int, float))
+            ]
+
+            movement_pixels = [
+                x["center_movement_pixels"]
+                for x in player_items
+                if isinstance(
+                    x.get("center_movement_pixels"), (int, float)
+                )
+            ]
+
+            movement_shoulder_ratios = [
+                x["center_movement_shoulder_ratio"]
+                for x in player_items
+                if isinstance(
+                    x.get("center_movement_shoulder_ratio"),
+                    (int, float)
+                )
+            ]
+            item["movement_summary"] = {
+                "so_lan_do": len(movement_values),
+
+                "trung_binh": (
+                    round(statistics.mean(movement_values), 4)
+                    if movement_values else None
+                ),
+
+                "lon_nhat": (
+                    round(max(movement_values), 4)
+                    if movement_values else None
+                ),
+
+                "trung_binh_pixel": (
+                    round(statistics.mean(movement_pixels), 2)
+                    if movement_pixels else None
+                ),
+
+                "lon_nhat_pixel": (
+                    round(max(movement_pixels), 2)
+                    if movement_pixels else None
+                ),
+
+                "so_lan_do_theo_vai": len(movement_shoulder_ratios),
+                "so_lan_do_thieu_do_tin_cay_vai": sum(
+                    1 for x in player_items
+                    if x.get("movement_measurement_reason")
+                    == "Độ tin cậy hai vai không đủ"
+                ),
+
+                "so_lan_do_vai_qua_nho": sum(
+                    1 for x in player_items
+                    if x.get("movement_measurement_reason")
+                    == "Chiều rộng vai quá nhỏ"
+                ),                    
+                 "so_lan_do_bi_loai": (
+                    max(0, len(movement_pixels) - len(movement_shoulder_ratios))
+                ),
+
+                "ti_le_do_hop_le": (
+                    round(
+                        len(movement_shoulder_ratios)
+                        / len(movement_pixels) * 100,
+                        2
                     )
-                ]
-                movement_shoulder_ratios = [
-                    x["center_movement_shoulder_ratio"]
-                    for x in player_items
-                    if isinstance(
-                        x.get("center_movement_shoulder_ratio"),
-                        (int, float)
+                    if movement_pixels else 0
+                ),                   
+
+                "trung_binh_theo_vai": (
+                    round(statistics.mean(movement_shoulder_ratios), 4)
+                    if movement_shoulder_ratios else None
+                ),
+                "trung_vi_theo_vai": (
+                    round(statistics.median(movement_shoulder_ratios), 4)
+                    if movement_shoulder_ratios else None
+                ),                    
+
+                "lon_nhat_theo_vai": (
+                    round(max(movement_shoulder_ratios), 4)
+                    if movement_shoulder_ratios else None
+                ),
+
+                # Thống kê hướng di chuyển
+                "huong_di_chuyen": {
+                    huong: sum(
+                        1 for x in player_items
+                        if x.get("movement_measurement_reason") == "Hợp lệ"
+                        and x.get("movement_direction") == huong
                     )
-                ]                
-
-                item["movement_summary"] = {
-                    "so_lan_do": len(movement_values),
-
-                    "trung_binh": (
-                        round(statistics.mean(movement_values), 4)
-                        if movement_values else None
-                    ),
-
-                    "lon_nhat": (
-                        round(max(movement_values), 4)
-                        if movement_values else None
-                    ),
-
-                    "trung_binh_pixel": (
-                        round(statistics.mean(movement_pixels), 2)
-                        if movement_pixels else None
-                    ),
-
-                    "lon_nhat_pixel": (
-                        round(max(movement_pixels), 2)
-                        if movement_pixels else None
-                    ),
-
-                    "so_lan_do_theo_vai": len(movement_shoulder_ratios),
-                    "so_lan_do_thieu_do_tin_cay_vai": sum(
-                        1 for x in player_items
-                        if x.get("movement_measurement_reason")
-                        == "Độ tin cậy hai vai không đủ"
-                    ),
-
-                    "so_lan_do_vai_qua_nho": sum(
-                        1 for x in player_items
-                        if x.get("movement_measurement_reason")
-                        == "Chiều rộng vai quá nhỏ"
-                    ),                    
-                     "so_lan_do_bi_loai": (
-                        max(0, len(movement_pixels) - len(movement_shoulder_ratios))
-                    ),
-
-                    "ti_le_do_hop_le": (
-                        round(
-                            len(movement_shoulder_ratios)
-                            / len(movement_pixels) * 100,
-                            2
-                        )
-                        if movement_pixels else 0
-                    ),                   
-
-                    "trung_binh_theo_vai": (
-                        round(statistics.mean(movement_shoulder_ratios), 4)
-                        if movement_shoulder_ratios else None
-                    ),
-                    "trung_vi_theo_vai": (
-                        round(statistics.median(movement_shoulder_ratios), 4)
-                        if movement_shoulder_ratios else None
-                    ),                    
-
-                    "lon_nhat_theo_vai": (
-                        round(max(movement_shoulder_ratios), 4)
-                        if movement_shoulder_ratios else None
-                    ),
-
-                    # Thống kê hướng di chuyển
-                    "huong_di_chuyen": {
-                        huong: sum(
-                            1 for x in player_items
-                            if x.get("movement_measurement_reason") == "Hợp lệ"
-                            and x.get("movement_direction") == huong
-                        )
-                        for huong in [
-                            "Sang trái trên hình",
-                            "Sang phải trên hình",
-                            "Lên trên hình",
-                            "Xuống dưới hình",
-                            "Di chuyển chéo",
-                            "Ít di chuyển"
-                        ]
-                    }
-                
+                    for huong in [
+                        "Sang trái trên hình",
+                        "Sang phải trên hình",
+                        "Lên trên hình",
+                        "Xuống dưới hình",
+                        "Di chuyển chéo",
+                        "Ít di chuyển"
+                    ]
                 }
-                valid_ready = [
-                    x["ready_posture"]
-                    for x in player_items
-                    if x.get("ready_posture", {}).get("trang_thai")
-                    == "Đủ dữ liệu đo"
+            
+            }
+            valid_ready = [
+                x["ready_posture"]
+                for x in player_items
+                if x.get("ready_posture", {}).get("trang_thai")
+                == "Đủ dữ liệu đo"
+            ]
+            # Trích xuất góc gối theo từng khung hình
+            knee_angle_series = []
+
+            for x in player_items:
+                ready_data = x.get("ready_posture", {})
+
+                left = ready_data.get("goc_goi_trai")
+                right = ready_data.get("goc_goi_phai")
+
+                if (
+                    ready_data.get("trang_thai") == "Đủ dữ liệu đo"
+                    and isinstance(left, (int, float))
+                    and isinstance(right, (int, float))
+                ):
+                    knee_angle_series.append({
+                        "frame": x.get("frame"),
+                        "timestamp": x.get("timestamp"),
+                        "goc_goi_trai": left,
+                        "goc_goi_phai": right,
+                        "goc_goi_trung_binh": round(
+                            (left + right) / 2, 2
+                        )
+                    })
+
+            item["knee_angle_series"] = knee_angle_series
+            # Trích xuất vị trí hông theo từng khung hình
+            hip_position_series = []
+
+            for point in item.get("hip_history", []):
+                hip_position = point.get("hip_position")
+
+                if isinstance(hip_position, (int, float)):
+                    hip_position_series.append({
+                        "timestamp": point.get("timestamp"),
+                        "vi_tri_hong": hip_position
+                    })
+
+            item["hip_position_series"] = hip_position_series
+            # Nhận diện xu hướng thay đổi vị trí hông
+            hip_phase_series = []
+
+            for i, point in enumerate(hip_position_series):
+                start = max(0, i - 2)
+                end = min(len(hip_position_series), i + 3)
+
+                nearby_positions = [
+                    x["vi_tri_hong"]
+                    for x in hip_position_series[start:end]
                 ]
-                # Trích xuất góc gối theo từng khung hình
-                knee_angle_series = []
 
-                for x in player_items:
-                    ready_data = x.get("ready_posture", {})
+                smoothed_position = statistics.mean(
+                    nearby_positions
+                )
 
-                    left = ready_data.get("goc_goi_trai")
-                    right = ready_data.get("goc_goi_phai")
+                phase = "Chưa xác định"
+                position_change = None
 
-                    if (
-                        ready_data.get("trang_thai") == "Đủ dữ liệu đo"
-                        and isinstance(left, (int, float))
-                        and isinstance(right, (int, float))
-                    ):
-                        knee_angle_series.append({
-                            "frame": x.get("frame"),
-                            "timestamp": x.get("timestamp"),
-                            "goc_goi_trai": left,
-                            "goc_goi_phai": right,
-                            "goc_goi_trung_binh": round(
-                                (left + right) / 2, 2
-                            )
-                        })
+                if i >= 3:
+                    previous_start = max(0, i - 5)
+                    previous_end = i - 2
 
-                item["knee_angle_series"] = knee_angle_series
-                # Trích xuất vị trí hông theo từng khung hình
-                hip_position_series = []
-
-                for point in item.get("hip_history", []):
-                    hip_position = point.get("hip_position")
-
-                    if isinstance(hip_position, (int, float)):
-                        hip_position_series.append({
-                            "timestamp": point.get("timestamp"),
-                            "vi_tri_hong": hip_position
-                        })
-
-                item["hip_position_series"] = hip_position_series
-                # Nhận diện xu hướng thay đổi vị trí hông
-                hip_phase_series = []
-
-                for i, point in enumerate(hip_position_series):
-                    start = max(0, i - 2)
-                    end = min(len(hip_position_series), i + 3)
-
-                    nearby_positions = [
+                    previous_positions = [
                         x["vi_tri_hong"]
-                        for x in hip_position_series[start:end]
+                        for x in hip_position_series[
+                            previous_start:previous_end
+                        ]
                     ]
 
-                    smoothed_position = statistics.mean(
-                        nearby_positions
-                    )
-
-                    phase = "Chưa xác định"
-                    position_change = None
-
-                    if i >= 3:
-                        previous_start = max(0, i - 5)
-                        previous_end = i - 2
-
-                        previous_positions = [
-                            x["vi_tri_hong"]
-                            for x in hip_position_series[
-                                previous_start:previous_end
-                            ]
-                        ]
-
-                        if previous_positions:
-                            previous_position = statistics.mean(
-                                previous_positions
-                            )
-
-                            position_change = round(
-                                smoothed_position - previous_position,
-                                4
-                            )
-
-                            if position_change > 0.01:
-                                phase = "Hông đang hạ xuống"
-
-                            elif position_change < -0.01:
-                                phase = "Hông đang nâng lên"
-
-                            else:
-                                phase = "Vị trí hông tương đối ổn định"
-
-                    hip_phase_series.append({
-                        "timestamp": point.get("timestamp"),
-                        "vi_tri_hong": point.get("vi_tri_hong"),
-                        "bien_thien_vi_tri": position_change,
-                        "giai_doan": phase
-                    })
-
-                item["hip_phase_series"] = hip_phase_series
-                # Gom các khung hình thành giai đoạn chuyển động của hông
-                hip_phase_intervals = []
-                current_hip_phase = None
-                hip_phase_start = None
-                hip_phase_end = None
-
-                for point in hip_phase_series:
-                    phase = point.get("giai_doan")
-                    timestamp = point.get("timestamp")
-
-                    if phase not in [
-                        "Hông đang hạ xuống",
-                        "Vị trí hông tương đối ổn định",
-                        "Hông đang nâng lên"
-                    ]:
-                        phase = None
-
-                    if phase != current_hip_phase:
-                        if (
-                            current_hip_phase is not None
-                            and hip_phase_start is not None
-                            and hip_phase_end is not None
-                            and hip_phase_end - hip_phase_start >= 0.2
-                        ):
-                            hip_phase_intervals.append({
-                                "giai_doan": current_hip_phase,
-                                "bat_dau": round(hip_phase_start, 2),
-                                "ket_thuc": round(hip_phase_end, 2),
-                                "thoi_luong": round(
-                                    hip_phase_end - hip_phase_start, 2
-                                )
-                            })
-
-                        current_hip_phase = phase
-                        hip_phase_start = timestamp if phase else None
-                        hip_phase_end = timestamp if phase else None
-
-                    elif phase is not None:
-                        hip_phase_end = timestamp
-
-                # Lưu giai đoạn cuối cùng
-                if (
-                    current_hip_phase is not None
-                    and hip_phase_start is not None
-                    and hip_phase_end is not None
-                    and hip_phase_end - hip_phase_start >= 0.2
-                ):
-                    hip_phase_intervals.append({
-                        "giai_doan": current_hip_phase,
-                        "bat_dau": round(hip_phase_start, 2),
-                        "ket_thuc": round(hip_phase_end, 2),
-                        "thoi_luong": round(
-                            hip_phase_end - hip_phase_start, 2
-                        )
-                    })
-
-                # Gộp các giai đoạn cùng loại nếu khoảng cách không quá 0.3 giây
-                merged_hip_intervals = []
-
-                for interval in hip_phase_intervals:
-                    if merged_hip_intervals:
-                        previous = merged_hip_intervals[-1]
-
-                        gap = (
-                            interval["bat_dau"]
-                            - previous["ket_thuc"]
+                    if previous_positions:
+                        previous_position = statistics.mean(
+                            previous_positions
                         )
 
-                        if (
-                            interval["giai_doan"] == previous["giai_doan"]
-                            and 0 <= gap <= 0.3
-                        ):
-                            previous["ket_thuc"] = interval["ket_thuc"]
-                            previous["thoi_luong"] = round(
-                                previous["ket_thuc"]
-                                - previous["bat_dau"],
-                                2
-                            )
-                            continue
+                        position_change = round(
+                            smoothed_position - previous_position,
+                            4
+                        )
 
-                    merged_hip_intervals.append(interval.copy())
+                        if position_change > 0.01:
+                            phase = "Hông đang hạ xuống"
 
-                item["hip_phase_intervals"] = merged_hip_intervals
-                # Tổng hợp số lượng và thời lượng các giai đoạn hông
-                hip_phase_summary = {}
+                        elif position_change < -0.01:
+                            phase = "Hông đang nâng lên"
 
-                for phase_name in [
+                        else:
+                            phase = "Vị trí hông tương đối ổn định"
+
+                hip_phase_series.append({
+                    "timestamp": point.get("timestamp"),
+                    "vi_tri_hong": point.get("vi_tri_hong"),
+                    "bien_thien_vi_tri": position_change,
+                    "giai_doan": phase
+                })
+
+            item["hip_phase_series"] = hip_phase_series
+            # Gom các khung hình thành giai đoạn chuyển động của hông
+            hip_phase_intervals = []
+            current_hip_phase = None
+            hip_phase_start = None
+            hip_phase_end = None
+
+            for point in hip_phase_series:
+                phase = point.get("giai_doan")
+                timestamp = point.get("timestamp")
+
+                if phase not in [
                     "Hông đang hạ xuống",
                     "Vị trí hông tương đối ổn định",
                     "Hông đang nâng lên"
                 ]:
-                    phase_intervals = [
-                        x for x in merged_hip_intervals
-                        if x["giai_doan"] == phase_name
-                    ]
+                    phase = None
 
-                    hip_phase_summary[phase_name] = {
-                        "so_giai_doan": len(phase_intervals),
-                        "tong_thoi_luong": round(
-                            sum(
-                                x["thoi_luong"]
-                                for x in phase_intervals
-                            ),
-                            2
-                        )
-                    }
-
-                item["hip_phase_summary"] = hip_phase_summary                
-                # Nhận diện xu hướng chuyển động của gối
-                knee_phase_series = []
-                # Xác định góc gối thấp nhất trong video
-                minimum_knee_angle = (
-                    min(
-                        x["goc_goi_trung_binh"]
-                        for x in knee_angle_series
-                    )
-                    if knee_angle_series else None
-                )                
-
-                for i, point in enumerate(knee_angle_series):
-                    # Làm mượt góc gối bằng trung bình các khung hình lân cận
-                    start = max(0, i - 2)
-                    end = min(len(knee_angle_series), i + 3)
-
-                    nearby_angles = [
-                        x["goc_goi_trung_binh"]
-                        for x in knee_angle_series[start:end]
-                    ]
-
-                    smoothed_angle = statistics.mean(nearby_angles)
-
-                    phase = "Chưa xác định"
-                    angle_change = None
-
-                    # So sánh với dữ liệu trước đó
-                    if i >= 3:
-                        previous_start = max(0, i - 5)
-                        previous_end = min(len(knee_angle_series), i - 2)
-
-                        previous_angles = [
-                            x["goc_goi_trung_binh"]
-                            for x in knee_angle_series[
-                                previous_start:previous_end
-                            ]
-                        ]
-
-                        if previous_angles:
-                            previous_angle = statistics.mean(
-                                previous_angles
-                            )
-
-                            angle_change = round(
-                                smoothed_angle - previous_angle, 2
-                            )
-
-                            if (
-                                minimum_knee_angle is not None
-                                and smoothed_angle <= minimum_knee_angle + 15
-                                and abs(angle_change) < 5
-                            ):
-                                phase = "Đang giữ tư thế thấp"
-
-                            elif angle_change <= -5:
-                                phase = "Đang khụy gối"
-
-                            elif angle_change >= 5:
-                                phase = "Đang duỗi gối"
-
-                            else:
-                                phase = "Góc gối tương đối ổn định"
-                    knee_phase_series.append({
-                        "frame": point.get("frame"),
-                        "timestamp": point.get("timestamp"),
-                        "goc_goi_trung_binh": point.get(
-                            "goc_goi_trung_binh"
-                        ),
-                        "bien_thien_goc": angle_change,
-                        "giai_doan": phase
-                    })
-
-                item["knee_phase_series"] = knee_phase_series  
-                # Gom các khung hình thành giai đoạn chuyển động
-                knee_phase_intervals = []
-                current_phase = None
-                phase_start = None
-                phase_end = None
-
-                for point in knee_phase_series:
-                    phase = point.get("giai_doan")
-                    timestamp = point.get("timestamp")
-
-                    if phase not in [
-                        "Đang khụy gối",
-                        "Đang giữ tư thế thấp",
-                        "Đang duỗi gối"
-                    ]:
-                        phase = None
-                    if phase != current_phase:
-                        if (
-                            current_phase is not None
-                            and phase_start is not None
-                            and phase_end is not None
-                            and phase_end - phase_start >= 0.2
-                        ):
-                            knee_phase_intervals.append({
-                                "giai_doan": current_phase,
-                                "bat_dau": round(phase_start, 2),
-                                "ket_thuc": round(phase_end, 2),
-                                "thoi_luong": round(
-                                    phase_end - phase_start, 2
-                                )
-                            })
-
-                        current_phase = phase
-                        phase_start = timestamp if phase else None
-                        phase_end = timestamp if phase else None
-
-                    elif phase is not None:
-                        phase_end = timestamp
-
-                # Lưu giai đoạn cuối cùng
-                if (
-                    current_phase is not None
-                    and phase_start is not None
-                    and phase_end is not None
-                    and phase_end - phase_start >= 0.2
-                ):
-                    knee_phase_intervals.append({
-                        "giai_doan": current_phase,
-                        "bat_dau": round(phase_start, 2),
-                        "ket_thuc": round(phase_end, 2),
-                        "thoi_luong": round(
-                            phase_end - phase_start, 2
-                        )
-                    })
-
-                item["knee_phase_intervals"] = knee_phase_intervals
-                # Gộp các giai đoạn cùng loại nếu khoảng cách ngắn
-                merged_intervals = []
-
-                for phase in knee_phase_intervals:
+                if phase != current_hip_phase:
                     if (
-                        merged_intervals
-                        and merged_intervals[-1]["giai_doan"]
-                        == phase["giai_doan"]
-                        and phase["bat_dau"]
-                        - merged_intervals[-1]["ket_thuc"] <= 0.3
+                        current_hip_phase is not None
+                        and hip_phase_start is not None
+                        and hip_phase_end is not None
+                        and hip_phase_end - hip_phase_start >= 0.2
                     ):
-                        merged_intervals[-1]["ket_thuc"] = (
-                            phase["ket_thuc"]
-                        )
+                        hip_phase_intervals.append({
+                            "giai_doan": current_hip_phase,
+                            "bat_dau": round(hip_phase_start, 2),
+                            "ket_thuc": round(hip_phase_end, 2),
+                            "thoi_luong": round(
+                                hip_phase_end - hip_phase_start, 2
+                            )
+                        })
 
-                        merged_intervals[-1]["thoi_luong"] = round(
-                            merged_intervals[-1]["ket_thuc"]
-                            - merged_intervals[-1]["bat_dau"],
+                    current_hip_phase = phase
+                    hip_phase_start = timestamp if phase else None
+                    hip_phase_end = timestamp if phase else None
+
+                elif phase is not None:
+                    hip_phase_end = timestamp
+
+            # Lưu giai đoạn cuối cùng
+            if (
+                current_hip_phase is not None
+                and hip_phase_start is not None
+                and hip_phase_end is not None
+                and hip_phase_end - hip_phase_start >= 0.2
+            ):
+                hip_phase_intervals.append({
+                    "giai_doan": current_hip_phase,
+                    "bat_dau": round(hip_phase_start, 2),
+                    "ket_thuc": round(hip_phase_end, 2),
+                    "thoi_luong": round(
+                        hip_phase_end - hip_phase_start, 2
+                    )
+                })
+
+            # Gộp các giai đoạn cùng loại nếu khoảng cách không quá 0.3 giây
+            merged_hip_intervals = []
+
+            for interval in hip_phase_intervals:
+                if merged_hip_intervals:
+                    previous = merged_hip_intervals[-1]
+
+                    gap = (
+                        interval["bat_dau"]
+                        - previous["ket_thuc"]
+                    )
+
+                    if (
+                        interval["giai_doan"] == previous["giai_doan"]
+                        and 0 <= gap <= 0.3
+                    ):
+                        previous["ket_thuc"] = interval["ket_thuc"]
+                        previous["thoi_luong"] = round(
+                            previous["ket_thuc"]
+                            - previous["bat_dau"],
                             2
                         )
+                        continue
 
-                    else:
-                        merged_intervals.append(phase.copy())
+                merged_hip_intervals.append(interval.copy())
 
-                item["knee_phase_intervals"] = merged_intervals                
-                # Đối chiếu chuyển động hông và gối
-                hip_knee_comparison = []
+            item["hip_phase_intervals"] = merged_hip_intervals
+            # Tổng hợp số lượng và thời lượng các giai đoạn hông
+            hip_phase_summary = {}
 
-                hip_intervals = item.get(
-                    "hip_phase_intervals", []
-                )
+            for phase_name in [
+                "Hông đang hạ xuống",
+                "Vị trí hông tương đối ổn định",
+                "Hông đang nâng lên"
+            ]:
+                phase_intervals = [
+                    x for x in merged_hip_intervals
+                    if x["giai_doan"] == phase_name
+                ]
 
-                knee_intervals = item.get(
-                    "knee_phase_intervals", []
-                )
-
-                for hip in hip_intervals:
-                    for knee in knee_intervals:
-                        overlap_start = max(
-                            hip["bat_dau"],
-                            knee["bat_dau"]
-                        )
-
-                        overlap_end = min(
-                            hip["ket_thuc"],
-                            knee["ket_thuc"]
-                        )
-
-                        overlap_duration = overlap_end - overlap_start
-
-                        if overlap_duration >= 0.2:
-                            hip_phase = hip["giai_doan"]
-                            knee_phase = knee["giai_doan"]
-
-                            if (
-                                hip_phase == "Hông đang hạ xuống"
-                                and knee_phase == "Đang khụy gối"
-                            ):
-                                assessment = "Hông hạ xuống đồng thời với gối khụy"
-
-                            elif (
-                                hip_phase == "Hông đang nâng lên"
-                                and knee_phase == "Đang duỗi gối"
-                            ):
-                                assessment = "Hông nâng lên đồng thời với gối duỗi"
-
-                            elif (
-                                hip_phase == "Vị trí hông tương đối ổn định"
-                                and knee_phase == "Đang giữ tư thế thấp"
-                            ):
-                                assessment = (
-                                    "Hông giữ vị trí tương đối ổn định "
-                                    "trong khi gối duy trì tư thế thấp"
-                                )
-                            else:
-                                assessment = "Chuyển động hông và gối chưa tương ứng"
-
-                            hip_knee_comparison.append({
-                                "bat_dau": round(overlap_start, 2),
-                                "ket_thuc": round(overlap_end, 2),
-                                "thoi_luong": round(overlap_duration, 2),
-                                "giai_doan_hong": hip_phase,
-                                "giai_doan_goi": knee_phase,
-                                "nhan_xet": assessment
-                            })
-
-                item["hip_knee_comparison"] = hip_knee_comparison
-                # Thống kê kết quả đối chiếu hông và gối
-                corresponding_count = sum(
-                    1 for x in hip_knee_comparison
-                    if x.get("nhan_xet") in [
-                        "Hông hạ xuống đồng thời với gối khụy",
-                        "Hông nâng lên đồng thời với gối duỗi",
-                        "Hông giữ vị trí tương đối ổn định trong khi gối duy trì tư thế thấp"
-                    ]
-                )
-
-                not_corresponding_count = (
-                    len(hip_knee_comparison) - corresponding_count
-                )
-
-                item["hip_knee_summary"] = {
-                    "so_giai_doan_tuong_ung": corresponding_count,
-                    "so_giai_doan_chua_tuong_ung": not_corresponding_count
+                hip_phase_summary[phase_name] = {
+                    "so_giai_doan": len(phase_intervals),
+                    "tong_thoi_luong": round(
+                        sum(
+                            x["thoi_luong"]
+                            for x in phase_intervals
+                        ),
+                        2
+                    )
                 }
 
-                if valid_ready:
+            item["hip_phase_summary"] = hip_phase_summary                
+            # Nhận diện xu hướng chuyển động của gối
+            knee_phase_series = []
+            # Xác định góc gối thấp nhất trong video
+            minimum_knee_angle = (
+                min(
+                    x["goc_goi_trung_binh"]
+                    for x in knee_angle_series
+                )
+                if knee_angle_series else None
+            )                
 
-                    # Tổng hợp số đo tư thế qua các khung hình đủ dữ liệu
-                    ready_summary = {
-                        "trang_thai": "Đủ dữ liệu đo",
-                        "so_khung_hinh_du_lieu": len(valid_ready)
-                    }
+            for i, point in enumerate(knee_angle_series):
+                # Làm mượt góc gối bằng trung bình các khung hình lân cận
+                start = max(0, i - 2)
+                end = min(len(knee_angle_series), i + 3)
 
-                    for key in [
-                        "goc_goi_trai",
-                        "goc_goi_phai",
-                        "chenh_lech_goc_goi",
-                        "do_rong_chan_so_voi_vai",
-                        "do_nghieng_than_trong_hinh",
-                        "vi_tri_hong_tuong_doi"
-                    ]:
-                        values = [
-                            x.get(key)
-                            for x in valid_ready
-                            if isinstance(x.get(key), (int, float))
+                nearby_angles = [
+                    x["goc_goi_trung_binh"]
+                    for x in knee_angle_series[start:end]
+                ]
+
+                smoothed_angle = statistics.mean(nearby_angles)
+
+                phase = "Chưa xác định"
+                angle_change = None
+
+                # So sánh với dữ liệu trước đó
+                if i >= 3:
+                    previous_start = max(0, i - 5)
+                    previous_end = min(len(knee_angle_series), i - 2)
+
+                    previous_angles = [
+                        x["goc_goi_trung_binh"]
+                        for x in knee_angle_series[
+                            previous_start:previous_end
                         ]
-
-                        ready_summary[key] = (
-                            round(statistics.median(values), 3)
-                            if values else None
-                        )
-
-                    # Thống kê hướng cơ thể
-                    goc_quay_values = [
-                        x.get("goc_quay")
-                        for x in valid_ready
-                        if x.get("goc_quay") is not None
                     ]
 
-                    ready_summary["goc_quay"] = (
-                        statistics.mode(goc_quay_values)
-                        if goc_quay_values else None
-                    )
-
-                    # Tính góc gối trung bình từng khung hình
-                    goc_goi_values = [
-                        (x["goc_goi_trai"] + x["goc_goi_phai"]) / 2
-                        for x in valid_ready
-                        if isinstance(x.get("goc_goi_trai"), (int, float))
-                        and isinstance(x.get("goc_goi_phai"), (int, float))
-                    ]
-
-                    ready_summary["goc_goi_trung_binh"] = (
-                        round(statistics.median(goc_goi_values), 2)
-                        if goc_goi_values else None
-                    )
-
-                    ready_summary["goc_goi_nho_nhat"] = (
-                        round(min(goc_goi_values), 2)
-                        if goc_goi_values else None
-                    )
-
-                    ready_summary["goc_goi_lon_nhat"] = (
-                        round(max(goc_goi_values), 2)
-                        if goc_goi_values else None
-                    )
-
-                    # Đếm số khung hình có góc gối nằm trong tiêu chí
-                    ready_summary["so_khung_hinh_goc_goi_dat"] = sum(
-                        1 for x in valid_ready
-                        if isinstance(x.get("goc_goi_trai"), (int, float))
-                        and isinstance(x.get("goc_goi_phai"), (int, float))
-                        and 120 <= x["goc_goi_trai"] <= 150
-                        and 120 <= x["goc_goi_phai"] <= 150
-                    )
-
-                    # Đếm số khung hình có độ rộng chân nằm trong tiêu chí
-                    ready_summary["so_khung_hinh_do_rong_chan_dat"] = sum(
-                        1 for x in valid_ready
-                        if isinstance(
-                            x.get("do_rong_chan_so_voi_vai"),
-                            (int, float)
+                    if previous_angles:
+                        previous_angle = statistics.mean(
+                            previous_angles
                         )
-                        and 1.0 <= x["do_rong_chan_so_voi_vai"] <= 1.3
-                    )
 
-                    # Ghi nhận khả năng đo, không tự kết luận kỹ thuật
-                    ready_summary["danh_gia_do_rong_chan"] = (
-                        "Đã đo được độ rộng chân qua từng khung hình"
-                        if ready_summary["do_rong_chan_so_voi_vai"] is not None
-                        else "Chưa đủ dữ liệu"
-                    )
+                        angle_change = round(
+                            smoothed_angle - previous_angle, 2
+                        )
 
-                    ready_summary["danh_gia_khuỵu_goi"] = (
-                        "Đã đo được góc gối qua từng khung hình"
-                        if goc_goi_values
-                        else "Chưa đủ dữ liệu"
-                    )
-
-                    item["ready_summary"] = ready_summary
-                    item["ready_posture"] = ready_summary                    
-                    # Đánh giá độ rộng chân theo giá trị trung vị
-                    stance_ratio = ready_summary.get(
-                        "do_rong_chan_so_voi_vai"
-                    )
-
-                    ready_summary["danh_gia_do_rong_chan"] = (
-                        "Đã đo được tỉ lệ độ rộng chân so với vai"
-                        if stance_ratio is not None
-                        else "Chưa đủ dữ liệu để đo độ rộng chân"
-                    )
-                    # Ghi nhận số đo góc gối, không tự kết luận khuỵu gối
-                    average_knee = ready_summary.get(
-                        "goc_goi_trung_binh"
-                    )
-
-                    ready_summary["danh_gia_khuỵu_goi"] = (
-                        "Đã đo được góc gối trung bình"
-                        if average_knee is not None
-                        else "Chưa đủ dữ liệu để đo góc gối"
-                    )
-                    item["ready_posture"] = ready_summary                    
-                # Tổng hợp dữ liệu cánh tay
-                # Lọc dữ liệu từng tay độc lập
-                valid_left_arm = [
-                    x["arm_posture"]["tay_trai"]
-                    for x in player_items
-                    if x.get("arm_posture", {})
-                    .get("tay_trai", {})
-                    .get("trang_thai") == "Đủ dữ liệu đo"
-                ]
-
-                valid_right_arm = [
-                    x["arm_posture"]["tay_phai"]
-                    for x in player_items
-                    if x.get("arm_posture", {})
-                    .get("tay_phai", {})
-                    .get("trang_thai") == "Đủ dữ liệu đo"
-                ]
-
-                # Chỉ lấy khung hình có đủ dữ liệu cả hai tay
-                valid_arm = [
-                    x["arm_posture"]
-                    for x in player_items
-                    if (
-                        x.get("arm_posture", {})
-                        .get("tay_trai", {})
-                        .get("trang_thai") == "Đủ dữ liệu đo"
-                        and
-                        x.get("arm_posture", {})
-                        .get("tay_phai", {})
-                        .get("trang_thai") == "Đủ dữ liệu đo"
-                    )
-                ]
-
-                # Tổng hợp độ tin cậy từng điểm khung xương
-                visibility_summary = {}
-
-                for key in [
-                    "vai_trai",
-                    "vai_phai",
-                    "khuyu_tay_trai",
-                    "khuyu_tay_phai",
-                    "co_tay_trai",
-                    "co_tay_phai"
-                ]:
-                    values = [
-                        x["arm_posture"]["visibility"][key]
-                        for x in player_items
                         if (
-                            "visibility" in x.get("arm_posture", {})
-                            and key in x["arm_posture"]["visibility"]
-                        )
-                    ]
+                            minimum_knee_angle is not None
+                            and smoothed_angle <= minimum_knee_angle + 15
+                            and abs(angle_change) < 5
+                        ):
+                            phase = "Đang giữ tư thế thấp"
 
-                    visibility_summary[key] = (
-                        round(statistics.mean(values), 3)
-                        if values else None
-                    )
+                        elif angle_change <= -5:
+                            phase = "Đang khụy gối"
 
-                # Hàm tổng hợp dữ liệu của một tay
-                def summarize_arm_side(valid_data):
-                    result = {
-                        "trang_thai": (
-                            "Đủ dữ liệu đo"
-                            if valid_data else "Chưa đủ dữ liệu"
-                        )
-                    }
-                    
-                    for key in [
-                        "khoang_cach_vai_co_tay",
-                        "co_tay_y",
-                        "goc_khuyu_tay"
-                    ]:
-                        values = [
-                            x[key]
-                            for x in valid_data
-                            if isinstance(x.get(key), (int, float))
-                        ]
+                        elif angle_change >= 5:
+                            phase = "Đang duỗi gối"
 
-                        result[key] = (
-                            round(statistics.median(values), 3)
-                            if values else None
-                        )
-
-                    values = [
-                        x["co_tay_cao_hon_vai"]
-                        for x in valid_data
-                        if isinstance(
-                            x.get("co_tay_cao_hon_vai"), bool
-                        )
-                    ]
-
-                    result["co_tay_cao_hon_vai"] = (
-                        sum(values) > len(values) / 2
-                        if values else None
-                    )
-
-                    return result
-
-                arm_summary = {
-                    "trang_thai": (
-                        "Đủ dữ liệu đo"
-                        if valid_arm
-                        else "Đủ dữ liệu một phần"
-                        if valid_left_arm or valid_right_arm
-                        else "Chưa đủ dữ liệu"
+                        else:
+                            phase = "Góc gối tương đối ổn định"
+                knee_phase_series.append({
+                    "frame": point.get("frame"),
+                    "timestamp": point.get("timestamp"),
+                    "goc_goi_trung_binh": point.get(
+                        "goc_goi_trung_binh"
                     ),
-                    "visibility_trung_binh": visibility_summary,
-                    "tay_trai": summarize_arm_side(valid_left_arm),
-                    "tay_phai": summarize_arm_side(valid_right_arm)
+                    "bien_thien_goc": angle_change,
+                    "giai_doan": phase
+                })
+
+            item["knee_phase_series"] = knee_phase_series  
+            # Gom các khung hình thành giai đoạn chuyển động
+            knee_phase_intervals = []
+            current_phase = None
+            phase_start = None
+            phase_end = None
+
+            for point in knee_phase_series:
+                phase = point.get("giai_doan")
+                timestamp = point.get("timestamp")
+
+                if phase not in [
+                    "Đang khụy gối",
+                    "Đang giữ tư thế thấp",
+                    "Đang duỗi gối"
+                ]:
+                    phase = None
+                if phase != current_phase:
+                    if (
+                        current_phase is not None
+                        and phase_start is not None
+                        and phase_end is not None
+                        and phase_end - phase_start >= 0.2
+                    ):
+                        knee_phase_intervals.append({
+                            "giai_doan": current_phase,
+                            "bat_dau": round(phase_start, 2),
+                            "ket_thuc": round(phase_end, 2),
+                            "thoi_luong": round(
+                                phase_end - phase_start, 2
+                            )
+                        })
+
+                    current_phase = phase
+                    phase_start = timestamp if phase else None
+                    phase_end = timestamp if phase else None
+
+                elif phase is not None:
+                    phase_end = timestamp
+
+            # Lưu giai đoạn cuối cùng
+            if (
+                current_phase is not None
+                and phase_start is not None
+                and phase_end is not None
+                and phase_end - phase_start >= 0.2
+            ):
+                knee_phase_intervals.append({
+                    "giai_doan": current_phase,
+                    "bat_dau": round(phase_start, 2),
+                    "ket_thuc": round(phase_end, 2),
+                    "thoi_luong": round(
+                        phase_end - phase_start, 2
+                    )
+                })
+
+            item["knee_phase_intervals"] = knee_phase_intervals
+            # Gộp các giai đoạn cùng loại nếu khoảng cách ngắn
+            merged_intervals = []
+
+            for phase in knee_phase_intervals:
+                if (
+                    merged_intervals
+                    and merged_intervals[-1]["giai_doan"]
+                    == phase["giai_doan"]
+                    and phase["bat_dau"]
+                    - merged_intervals[-1]["ket_thuc"] <= 0.3
+                ):
+                    merged_intervals[-1]["ket_thuc"] = (
+                        phase["ket_thuc"]
+                    )
+
+                    merged_intervals[-1]["thoi_luong"] = round(
+                        merged_intervals[-1]["ket_thuc"]
+                        - merged_intervals[-1]["bat_dau"],
+                        2
+                    )
+
+                else:
+                    merged_intervals.append(phase.copy())
+
+            item["knee_phase_intervals"] = merged_intervals                
+            # Đối chiếu chuyển động hông và gối
+            hip_knee_comparison = []
+
+            hip_intervals = item.get(
+                "hip_phase_intervals", []
+            )
+
+            knee_intervals = item.get(
+                "knee_phase_intervals", []
+            )
+
+            for hip in hip_intervals:
+                for knee in knee_intervals:
+                    overlap_start = max(
+                        hip["bat_dau"],
+                        knee["bat_dau"]
+                    )
+
+                    overlap_end = min(
+                        hip["ket_thuc"],
+                        knee["ket_thuc"]
+                    )
+
+                    overlap_duration = overlap_end - overlap_start
+
+                    if overlap_duration >= 0.2:
+                        hip_phase = hip["giai_doan"]
+                        knee_phase = knee["giai_doan"]
+
+                        if (
+                            hip_phase == "Hông đang hạ xuống"
+                            and knee_phase == "Đang khụy gối"
+                        ):
+                            assessment = "Hông hạ xuống đồng thời với gối khụy"
+
+                        elif (
+                            hip_phase == "Hông đang nâng lên"
+                            and knee_phase == "Đang duỗi gối"
+                        ):
+                            assessment = "Hông nâng lên đồng thời với gối duỗi"
+
+                        elif (
+                            hip_phase == "Vị trí hông tương đối ổn định"
+                            and knee_phase == "Đang giữ tư thế thấp"
+                        ):
+                            assessment = (
+                                "Hông giữ vị trí tương đối ổn định "
+                                "trong khi gối duy trì tư thế thấp"
+                            )
+                        else:
+                            assessment = "Chuyển động hông và gối chưa tương ứng"
+
+                        hip_knee_comparison.append({
+                            "bat_dau": round(overlap_start, 2),
+                            "ket_thuc": round(overlap_end, 2),
+                            "thoi_luong": round(overlap_duration, 2),
+                            "giai_doan_hong": hip_phase,
+                            "giai_doan_goi": knee_phase,
+                            "nhan_xet": assessment
+                        })
+
+            item["hip_knee_comparison"] = hip_knee_comparison
+            # Thống kê kết quả đối chiếu hông và gối
+            corresponding_count = sum(
+                1 for x in hip_knee_comparison
+                if x.get("nhan_xet") in [
+                    "Hông hạ xuống đồng thời với gối khụy",
+                    "Hông nâng lên đồng thời với gối duỗi",
+                    "Hông giữ vị trí tương đối ổn định trong khi gối duy trì tư thế thấp"
+                ]
+            )
+
+            not_corresponding_count = (
+                len(hip_knee_comparison) - corresponding_count
+            )
+
+            item["hip_knee_summary"] = {
+                "so_giai_doan_tuong_ung": corresponding_count,
+                "so_giai_doan_chua_tuong_ung": not_corresponding_count
+            }
+
+            if valid_ready:
+
+                # Tổng hợp số đo tư thế qua các khung hình đủ dữ liệu
+                ready_summary = {
+                    "trang_thai": "Đủ dữ liệu đo",
+                    "so_khung_hinh_du_lieu": len(valid_ready)
                 }
 
-                # Tổng hợp số đo khi cả hai tay cùng đủ dữ liệu
                 for key in [
-                    "khoang_cach_hai_co_tay",
-                    "ti_le_khoang_cach_co_tay_va_vai"
+                    "goc_goi_trai",
+                    "goc_goi_phai",
+                    "chenh_lech_goc_goi",
+                    "do_rong_chan_so_voi_vai",
+                    "do_nghieng_than_trong_hinh",
+                    "vi_tri_hong_tuong_doi"
                 ]:
                     values = [
-                        x[key]
-                        for x in valid_arm
+                        x.get(key)
+                        for x in valid_ready
                         if isinstance(x.get(key), (int, float))
                     ]
 
-                    arm_summary[key] = (
-                        round(statistics.median(values), 2)
+                    ready_summary[key] = (
+                        round(statistics.median(values), 3)
                         if values else None
                     )
 
-                # Tổng hợp vị trí hai cổ tay so với mũi
-                values = [
-                    x["hai_co_tay_cao_hon_mui"]
-                    for x in valid_arm
+                # Thống kê hướng cơ thể
+                goc_quay_values = [
+                    x.get("goc_quay")
+                    for x in valid_ready
+                    if x.get("goc_quay") is not None
+                ]
+
+                ready_summary["goc_quay"] = (
+                    statistics.mode(goc_quay_values)
+                    if goc_quay_values else None
+                )
+
+                # Tính góc gối trung bình từng khung hình
+                goc_goi_values = [
+                    (x["goc_goi_trai"] + x["goc_goi_phai"]) / 2
+                    for x in valid_ready
+                    if isinstance(x.get("goc_goi_trai"), (int, float))
+                    and isinstance(x.get("goc_goi_phai"), (int, float))
+                ]
+
+                ready_summary["goc_goi_trung_binh"] = (
+                    round(statistics.median(goc_goi_values), 2)
+                    if goc_goi_values else None
+                )
+
+                ready_summary["goc_goi_nho_nhat"] = (
+                    round(min(goc_goi_values), 2)
+                    if goc_goi_values else None
+                )
+
+                ready_summary["goc_goi_lon_nhat"] = (
+                    round(max(goc_goi_values), 2)
+                    if goc_goi_values else None
+                )
+
+                # Đếm số khung hình có góc gối nằm trong tiêu chí
+                ready_summary["so_khung_hinh_goc_goi_dat"] = sum(
+                    1 for x in valid_ready
+                    if isinstance(x.get("goc_goi_trai"), (int, float))
+                    and isinstance(x.get("goc_goi_phai"), (int, float))
+                    and 120 <= x["goc_goi_trai"] <= 150
+                    and 120 <= x["goc_goi_phai"] <= 150
+                )
+
+                # Đếm số khung hình có độ rộng chân nằm trong tiêu chí
+                ready_summary["so_khung_hinh_do_rong_chan_dat"] = sum(
+                    1 for x in valid_ready
                     if isinstance(
-                        x.get("hai_co_tay_cao_hon_mui"), bool
+                        x.get("do_rong_chan_so_voi_vai"),
+                        (int, float)
+                    )
+                    and 1.0 <= x["do_rong_chan_so_voi_vai"] <= 1.3
+                )
+
+                # Ghi nhận khả năng đo, không tự kết luận kỹ thuật
+                ready_summary["danh_gia_do_rong_chan"] = (
+                    "Đã đo được độ rộng chân qua từng khung hình"
+                    if ready_summary["do_rong_chan_so_voi_vai"] is not None
+                    else "Chưa đủ dữ liệu"
+                )
+
+                ready_summary["danh_gia_khuỵu_goi"] = (
+                    "Đã đo được góc gối qua từng khung hình"
+                    if goc_goi_values
+                    else "Chưa đủ dữ liệu"
+                )
+
+                item["ready_summary"] = ready_summary
+                item["ready_posture"] = ready_summary                    
+                # Đánh giá độ rộng chân theo giá trị trung vị
+                stance_ratio = ready_summary.get(
+                    "do_rong_chan_so_voi_vai"
+                )
+
+                ready_summary["danh_gia_do_rong_chan"] = (
+                    "Đã đo được tỉ lệ độ rộng chân so với vai"
+                    if stance_ratio is not None
+                    else "Chưa đủ dữ liệu để đo độ rộng chân"
+                )
+                # Ghi nhận số đo góc gối, không tự kết luận khuỵu gối
+                average_knee = ready_summary.get(
+                    "goc_goi_trung_binh"
+                )
+
+                ready_summary["danh_gia_khuỵu_goi"] = (
+                    "Đã đo được góc gối trung bình"
+                    if average_knee is not None
+                    else "Chưa đủ dữ liệu để đo góc gối"
+                )
+                item["ready_posture"] = ready_summary                    
+            # Tổng hợp dữ liệu cánh tay
+            # Lọc dữ liệu từng tay độc lập
+            valid_left_arm = [
+                x["arm_posture"]["tay_trai"]
+                for x in player_items
+                if x.get("arm_posture", {})
+                .get("tay_trai", {})
+                .get("trang_thai") == "Đủ dữ liệu đo"
+            ]
+
+            valid_right_arm = [
+                x["arm_posture"]["tay_phai"]
+                for x in player_items
+                if x.get("arm_posture", {})
+                .get("tay_phai", {})
+                .get("trang_thai") == "Đủ dữ liệu đo"
+            ]
+
+            # Chỉ lấy khung hình có đủ dữ liệu cả hai tay
+            valid_arm = [
+                x["arm_posture"]
+                for x in player_items
+                if (
+                    x.get("arm_posture", {})
+                    .get("tay_trai", {})
+                    .get("trang_thai") == "Đủ dữ liệu đo"
+                    and
+                    x.get("arm_posture", {})
+                    .get("tay_phai", {})
+                    .get("trang_thai") == "Đủ dữ liệu đo"
+                )
+            ]
+
+            # Tổng hợp độ tin cậy từng điểm khung xương
+            visibility_summary = {}
+
+            for key in [
+                "vai_trai",
+                "vai_phai",
+                "khuyu_tay_trai",
+                "khuyu_tay_phai",
+                "co_tay_trai",
+                "co_tay_phai"
+            ]:
+                values = [
+                    x["arm_posture"]["visibility"][key]
+                    for x in player_items
+                    if (
+                        "visibility" in x.get("arm_posture", {})
+                        and key in x["arm_posture"]["visibility"]
                     )
                 ]
 
-                arm_summary["hai_co_tay_cao_hon_mui"] = (
+                visibility_summary[key] = (
+                    round(statistics.mean(values), 3)
+                    if values else None
+                )
+
+            # Hàm tổng hợp dữ liệu của một tay
+            def summarize_arm_side(valid_data):
+                result = {
+                    "trang_thai": (
+                        "Đủ dữ liệu đo"
+                        if valid_data else "Chưa đủ dữ liệu"
+                    )
+                }
+                
+                for key in [
+                    "khoang_cach_vai_co_tay",
+                    "co_tay_y",
+                    "goc_khuyu_tay"
+                ]:
+                    values = [
+                        x[key]
+                        for x in valid_data
+                        if isinstance(x.get(key), (int, float))
+                    ]
+
+                    result[key] = (
+                        round(statistics.median(values), 3)
+                        if values else None
+                    )
+
+                values = [
+                    x["co_tay_cao_hon_vai"]
+                    for x in valid_data
+                    if isinstance(
+                        x.get("co_tay_cao_hon_vai"), bool
+                    )
+                ]
+
+                result["co_tay_cao_hon_vai"] = (
                     sum(values) > len(values) / 2
                     if values else None
                 )
 
-                item["arm_posture"] = arm_summary
+                return result
 
-                item["so_khung_hinh_canh_tay_hop_le"] = len(valid_arm)
+            arm_summary = {
+                "trang_thai": (
+                    "Đủ dữ liệu đo"
+                    if valid_arm
+                    else "Đủ dữ liệu một phần"
+                    if valid_left_arm or valid_right_arm
+                    else "Chưa đủ dữ liệu"
+                ),
+                "visibility_trung_binh": visibility_summary,
+                "tay_trai": summarize_arm_side(valid_left_arm),
+                "tay_phai": summarize_arm_side(valid_right_arm)
+            }
 
-                item["ti_le_nhan_dien_canh_tay"] = round(
-                    len(valid_arm) / len(player_items) * 100, 1
-                ) if player_items else 0
+            # Tổng hợp số đo khi cả hai tay cùng đủ dữ liệu
+            for key in [
+                "khoang_cach_hai_co_tay",
+                "ti_le_khoang_cach_co_tay_va_vai"
+            ]:
+                values = [
+                    x[key]
+                    for x in valid_arm
+                    if isinstance(x.get(key), (int, float))
+                ]
 
-                item["ti_le_tay_trai"] = round(
-                    len(valid_left_arm) / len(player_items) * 100, 1
-                ) if player_items else 0
+                arm_summary[key] = (
+                    round(statistics.median(values), 2)
+                    if values else None
+                )
 
-                item["ti_le_tay_phai"] = round(
-                    len(valid_right_arm) / len(player_items) * 100, 1
-                ) if player_items else 0
-                # Thống kê số khung hình
-                item["so_khung_hinh_hop_le"] = len(valid_ready)
-                item["tong_so_khung_hinh"] = len(player_items)
+            # Tổng hợp vị trí hai cổ tay so với mũi
+            values = [
+                x["hai_co_tay_cao_hon_mui"]
+                for x in valid_arm
+                if isinstance(
+                    x.get("hai_co_tay_cao_hon_mui"), bool
+                )
+            ]
 
-                item["ti_le_nhan_dien"] = round(
-                    len(valid_ready) / len(player_items) * 100, 1
-                ) if player_items else 0
+            arm_summary["hai_co_tay_cao_hon_mui"] = (
+                sum(values) > len(values) / 2
+                if values else None
+            )
+
+            item["arm_posture"] = arm_summary
+
+            item["so_khung_hinh_canh_tay_hop_le"] = len(valid_arm)
+
+            item["ti_le_nhan_dien_canh_tay"] = round(
+                len(valid_arm) / len(player_items) * 100, 1
+            ) if player_items else 0
+
+            item["ti_le_tay_trai"] = round(
+                len(valid_left_arm) / len(player_items) * 100, 1
+            ) if player_items else 0
+
+            item["ti_le_tay_phai"] = round(
+                len(valid_right_arm) / len(player_items) * 100, 1
+            ) if player_items else 0
+            # Thống kê số khung hình
+            item["so_khung_hinh_hop_le"] = len(valid_ready)
+            item["tong_so_khung_hinh"] = len(player_items)
+
+            item["ti_le_nhan_dien"] = round(
+                len(valid_ready) / len(player_items) * 100, 1
+            ) if player_items else 0
 
 
 
-            for track_id, item in latest_by_id.items():
+        for track_id, item in latest_by_id.items():            
                 st.subheader(f"Người chơi ID {track_id}")
                 col1, col2, col3 = st.columns(3)
 
