@@ -1398,31 +1398,31 @@ if "last_video_hash" not in st.session_state:
 # Tải video cần phân tích
 
 video = st.file_uploader(
-"Tải video cần phân tích lên",
-type=["mp4", "mov", "avi", "m4v"]
+    "Tải video cần phân tích lên",
+    type=["mp4", "mov", "avi", "m4v"]
 )
 
 # Kiểm tra video mới
 
 if video is not None:
-current_video_hash = hashlib.sha256(
-video.getvalue()
-).hexdigest()
+    current_video_hash = hashlib.sha256(
+        video.getvalue()
+    ).hexdigest()
 
-if (
-    st.session_state.last_video_hash is not None
-    and current_video_hash != st.session_state.last_video_hash
-):
-    st.session_state.analysis_result = None
+    if (
+        st.session_state.last_video_hash is not None
+        and current_video_hash != st.session_state.last_video_hash
+    ):
+        st.session_state.analysis_result = None
 
-st.session_state.last_video_hash = current_video_hash
+    st.session_state.last_video_hash = current_video_hash
 
 # Hiển thị video và bắt đầu phân tích
 
 if video:
-st.video(video)
+    st.video(video)
 
-if st.button("🚀 Bắt đầu phân tích", use_container_width=True):
+    if st.button("🚀 Bắt đầu phân tích", use_container_width=True):
     temp = None
     normalized = None
     result_file = None
