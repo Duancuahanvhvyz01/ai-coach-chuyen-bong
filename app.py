@@ -1388,12 +1388,12 @@ st.header("🎥 Video đầu vào")
 # Lưu kết quả phân tích trong phiên làm việc
 
 if "analysis_result" not in st.session_state:
-st.session_state.analysis_result = None
+    st.session_state.analysis_result = None
 
 # Lưu mã nhận diện video để kiểm tra khi tải video mới
 
 if "last_video_hash" not in st.session_state:
-st.session_state.last_video_hash = None
+    st.session_state.last_video_hash = None
 
 # Tải video cần phân tích
 
