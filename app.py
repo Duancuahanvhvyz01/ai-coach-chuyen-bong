@@ -303,45 +303,99 @@ def analyze_arm_posture(points, width, height):
             1
         )
 
+    def calculate_angle(a, b, c):
+        a = np.array([a.x * width, a.y * height])
+        b = np.array([b.x * width, b.y * height])
+        c = np.array([c.x * width, c.y * height])
+
+        ba = a - b
+        bc = c - b
+
+        denominator = (
+            np.linalg.norm(ba) *
+            np.linalg.norm(bc)
+        )
+
+        if denominator == 0:
+            return None
+
+        cosine = np.dot(ba, bc) / denominator
+        cosine = np.clip(cosine, -1.0, 1.0)
+
+        return round(
+            float(np.degrees(np.arccos(cosine))),
+            1
+        )
+
     # Kiểm tra riêng từng tay
     left_valid = all(
         p.visibility >= 0.3
-        for p in [left_shoulder, left_elbow, left_wrist]
+        for p in [
+            left_shoulder,
+            left_elbow,
+            left_wrist
+        ]
     )
 
     right_valid = all(
         p.visibility >= 0.3
-        for p in [right_shoulder, right_elbow, right_wrist]
+        for p in [
+            right_shoulder,
+            right_elbow,
+            right_wrist
+        ]
     )
 
     left_data = {
-        "trang_thai": "Đủ dữ liệu đo" if left_valid else "Chưa đủ dữ liệu"
+        "trang_thai": (
+            "Đủ dữ liệu đo"
+            if left_valid
+            else "Chưa đủ dữ liệu"
+        )
     }
 
     right_data = {
-        "trang_thai": "Đủ dữ liệu đo" if right_valid else "Chưa đủ dữ liệu"
+        "trang_thai": (
+            "Đủ dữ liệu đo"
+            if right_valid
+            else "Chưa đủ dữ liệu"
+        )
     }
 
+    # Phân tích tay trái
     if left_valid:
         left_data.update({
             "co_tay_cao_hon_vai": (
                 left_wrist.y < left_shoulder.y
             ),
             "khoang_cach_vai_co_tay": distance(
-                left_shoulder, left_wrist
+                left_shoulder,
+                left_wrist
             ),
-            "co_tay_y": round(left_wrist.y, 3)
+            "co_tay_y": round(left_wrist.y, 3),
+            "goc_khuyu_tay": calculate_angle(
+                left_shoulder,
+                left_elbow,
+                left_wrist
+            )
         })
 
+    # Phân tích tay phải
     if right_valid:
         right_data.update({
             "co_tay_cao_hon_vai": (
                 right_wrist.y < right_shoulder.y
             ),
             "khoang_cach_vai_co_tay": distance(
-                right_shoulder, right_wrist
+                right_shoulder,
+                right_wrist
             ),
-            "co_tay_y": round(right_wrist.y, 3)
+            "co_tay_y": round(right_wrist.y, 3),
+            "goc_khuyu_tay": calculate_angle(
+                right_shoulder,
+                right_elbow,
+                right_wrist
+            )
         })
 
     result = {
@@ -357,25 +411,31 @@ def analyze_arm_posture(points, width, height):
         "tay_phai": right_data
     }
 
-    # Chỉ tính số đo hai tay khi cả hai bên đều đủ dữ liệu
+    # Chỉ tính số đo hai tay khi cả hai bên đủ dữ liệu
     if left_valid and right_valid:
         shoulder_width = distance(
-            left_shoulder, right_shoulder
+            left_shoulder,
+            right_shoulder
         )
 
         wrist_distance = distance(
-            left_wrist, right_wrist
+            left_wrist,
+            right_wrist
         )
 
         result.update({
             "khoang_cach_hai_co_tay": wrist_distance,
             "ti_le_khoang_cach_co_tay_va_vai": (
-                round(wrist_distance / shoulder_width, 2)
-                if shoulder_width > 0 else None
+                round(
+                    wrist_distance / shoulder_width,
+                    2
+                )
+                if shoulder_width > 0
+                else None
             )
         })
 
-    # Chỉ so sánh với mũi khi mũi và cả hai cổ tay đủ dữ liệu
+    # So sánh vị trí hai cổ tay với mũi
     if (
         nose.visibility >= 0.3
         and left_valid
@@ -2226,10 +2286,11 @@ if video:
                             if valid_data else "Chưa đủ dữ liệu"
                         )
                     }
-
+                    
                     for key in [
                         "khoang_cach_vai_co_tay",
-                        "co_tay_y"
+                        "co_tay_y",
+                        "goc_khuyu_tay"
                     ]:
                         values = [
                             x[key]
@@ -2497,6 +2558,16 @@ if video:
                             if distance_left is not None
                             else "Chưa đo được"
                         )
+                        elbow_left = left_arm.get(
+                            "goc_khuyu_tay"
+                        )
+
+                        st.metric(
+                            "Góc khuỷu tay trái",
+                            f"{elbow_left}°"
+                            if elbow_left is not None
+                            else "Chưa đo được"
+                        )                        
 
                         st.metric(
                             "Cổ tay cao hơn vai",
@@ -2540,6 +2611,16 @@ if video:
                             if distance_right is not None
                             else "Chưa đo được"
                         )
+                        elbow_right = right_arm.get(
+                            "goc_khuyu_tay"
+                        )
+
+                        st.metric(
+                            "Góc khuỷu tay phải",
+                            f"{elbow_right}°"
+                            if elbow_right is not None
+                            else "Chưa đo được"
+                        )                        
 
                         st.metric(
                             "Cổ tay cao hơn vai",
