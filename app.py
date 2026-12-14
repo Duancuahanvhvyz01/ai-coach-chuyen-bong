@@ -1385,24 +1385,24 @@ st.divider()
 
 st.header("🎥 Video đầu vào")
 
-Lưu kết quả phân tích trong phiên làm việc
+# Lưu kết quả phân tích trong phiên làm việc
 
 if "analysis_result" not in st.session_state:
 st.session_state.analysis_result = None
 
-Lưu mã nhận diện video để kiểm tra khi tải video mới
+# Lưu mã nhận diện video để kiểm tra khi tải video mới
 
 if "last_video_hash" not in st.session_state:
 st.session_state.last_video_hash = None
 
-Tải video cần phân tích
+# Tải video cần phân tích
 
 video = st.file_uploader(
 "Tải video cần phân tích lên",
 type=["mp4", "mov", "avi", "m4v"]
 )
 
-Kiểm tra video mới
+# Kiểm tra video mới
 
 if video is not None:
 current_video_hash = hashlib.sha256(
@@ -1417,7 +1417,7 @@ if (
 
 st.session_state.last_video_hash = current_video_hash
 
-Hiển thị video và bắt đầu phân tích
+# Hiển thị video và bắt đầu phân tích
 
 if video:
 st.video(video)
@@ -1489,7 +1489,7 @@ if st.button("🚀 Bắt đầu phân tích", use_container_width=True):
             if file_path and os.path.exists(file_path):
                 os.remove(file_path)
 
-Hiển thị kết quả đã lưu
+# Hiển thị kết quả đã lưu
 
 if st.session_state.analysis_result is not None:
 
