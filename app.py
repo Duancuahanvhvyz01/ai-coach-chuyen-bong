@@ -1347,11 +1347,11 @@ def analyze(path, mode):
                     break                    
     return h264_output, preview, total, detected, sorted(seen_ids), pose_data
 
-==============================
+# ==============================
 
 GIAO DIỆN AI COACH
+# ==============================
 
-==============================
 
 st.subheader("Hệ thống nhận diện và phân tích kỹ thuật bóng chuyền")
 
