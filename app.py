@@ -1347,233 +1347,230 @@ def analyze(path, mode):
                     break                    
     return h264_output, preview, total, detected, sorted(seen_ids), pose_data
 
-# ==============================
-# GIAO DIỆN AI COACH
-# ==============================
+==============================
+
+GIAO DIỆN AI COACH
+
+==============================
 
 st.subheader("Hệ thống nhận diện và phân tích kỹ thuật bóng chuyền")
 
-
 st.markdown(
-    """
-    Phân tích chuyển động, nhận diện người chơi và hỗ trợ
-    đánh giá kỹ thuật chuyền bóng thấp tay và cao tay bằng trí tuệ nhân tạo.
-    """
+"""
+Phân tích chuyển động, nhận diện người chơi và hỗ trợ
+đánh giá kỹ thuật chuyền bóng thấp tay và cao tay bằng trí tuệ nhân tạo.
+"""
 )
 
 st.divider()
 
-# Lựa chọn chế độ phân tích
+Lựa chọn chế độ phân tích
+
 st.header("⚙️ Thiết lập phân tích")
 
 mode = st.radio(
-    "Chọn kỹ thuật cần phân tích:",
-    [
-        "Chuyền bóng thấp tay",
-        "Chuyền bóng cao tay",
-        "Phân tích cả hai kỹ thuật"
-    ],
-    horizontal=True
+"Chọn kỹ thuật cần phân tích:",
+[
+"Chuyền bóng thấp tay",
+"Chuyền bóng cao tay",
+"Phân tích cả hai kỹ thuật"
+],
+horizontal=True
 )
 
 st.divider()
 
-# Khu vực tải video
-st.header("🎥 Video đầu vào")
-# Lưu kết quả phân tích trong phiên làm việc
-if "analysis_result" not in st.session_state:
-    st.session_state.analysis_result = None
-# Lưu dữ liệu video thầy làm mẫu tham chiếu
-if "reference_pose_data" not in st.session_state:
-    st.session_state.reference_pose_data = None
+Khu vực tải video
 
-if "reference_video_name" not in st.session_state:
-    st.session_state.reference_video_name = None
-# Lưu kết quả phân tích tổng hợp của video thầy
-if "reference_summary" not in st.session_state:
-    st.session_state.reference_summary = None    
+st.header("🎥 Video đầu vào")
+
+Lưu kết quả phân tích trong phiên làm việc
+
+if "analysis_result" not in st.session_state:
+st.session_state.analysis_result = None
+
+Lưu mã nhận diện video để kiểm tra khi tải video mới
 
 if "last_video_hash" not in st.session_state:
-    st.session_state.last_video_hash = None
+st.session_state.last_video_hash = None
 
-is_reference_video = st.checkbox(
-    "Video này là video thầy thực hiện đúng kỹ thuật (mẫu chuẩn)",
-    key="is_reference_video"
-)
+Tải video cần phân tích
 
 video = st.file_uploader(
-    "Tải video cần phân tích lên",
-    type=["mp4", "mov", "avi", "m4v"]
+"Tải video cần phân tích lên",
+type=["mp4", "mov", "avi", "m4v"]
 )
-# Kiểm tra video mới
+
+Kiểm tra video mới
+
 if video is not None:
-    current_video_hash = hashlib.sha256(
-        video.getvalue()
-    ).hexdigest()
+current_video_hash = hashlib.sha256(
+video.getvalue()
+).hexdigest()
 
-    if (
-        st.session_state.last_video_hash is not None
-        and current_video_hash != st.session_state.last_video_hash
-    ):
-        st.session_state.analysis_result = None
+if (
+    st.session_state.last_video_hash is not None
+    and current_video_hash != st.session_state.last_video_hash
+):
+    st.session_state.analysis_result = None
 
-    st.session_state.last_video_hash = current_video_hash
+st.session_state.last_video_hash = current_video_hash
+
+Hiển thị video và bắt đầu phân tích
 
 if video:
-    st.video(video)
+st.video(video)
 
-    if st.button("🚀 Bắt đầu phân tích", use_container_width=True):
-        temp = None
-        normalized = None
-        result_file = None
+if st.button("🚀 Bắt đầu phân tích", use_container_width=True):
+    temp = None
+    normalized = None
+    result_file = None
 
-        try:
-            suffix = Path(video.name).suffix or ".mp4"
+    try:
+        suffix = Path(video.name).suffix or ".mp4"
 
-            with tempfile.NamedTemporaryFile(
-                delete=False, suffix=suffix
-            ) as f:
-                f.write(video.getbuffer())
-                temp = f.name
+        with tempfile.NamedTemporaryFile(
+            delete=False, suffix=suffix
+        ) as f:
+            f.write(video.getbuffer())
+            temp = f.name
 
-            # Chuẩn hóa chiều video bằng FFmpeg
-            normalized = tempfile.NamedTemporaryFile(
-                delete=False, suffix=".mp4"
-            ).name
+        # Chuẩn hóa chiều video bằng FFmpeg
+        normalized = tempfile.NamedTemporaryFile(
+            delete=False, suffix=".mp4"
+        ).name
 
-            subprocess.run(
-                [
-                    "ffmpeg", "-y",
-                    "-i", temp,
-                    "-map", "0:v:0",
-                    "-map", "0:a?",
-                    "-c:v", "libx264",
-                    "-pix_fmt", "yuv420p",
-                    "-c:a", "aac",
-                    "-movflags", "+faststart",
-                    normalized
-                ],
-                check=True,
-                capture_output=True,
-                text=True
+        subprocess.run(
+            [
+                "ffmpeg", "-y",
+                "-i", temp,
+                "-map", "0:v:0",
+                "-map", "0:a?",
+                "-c:v", "libx264",
+                "-pix_fmt", "yuv420p",
+                "-c:a", "aac",
+                "-movflags", "+faststart",
+                normalized
+            ],
+            check=True,
+            capture_output=True,
+            text=True
+        )
+
+        # Nhận diện và phân tích video
+        with st.spinner("Đang nhận diện và phân tích video..."):
+            result_file, preview, total, detected, player_ids, pose_data = analyze(
+                normalized, mode
             )
 
-            with st.spinner("Đang nhận diện và phân tích video..."):
-                result_file, preview, total, detected, player_ids, pose_data = analyze(normalized, mode)
-            # Đọc video kết quả thành dữ liệu trong bộ nhớ
-            with open(result_file, "rb") as f:
-                result_video = f.read()
+        # Đọc video kết quả thành dữ liệu trong bộ nhớ
+        with open(result_file, "rb") as f:
+            result_video = f.read()
 
-            # Lưu toàn bộ kết quả vào session_state
-            st.session_state.analysis_result = {
-                "preview": preview,
-                "total": total,
-                "detected": detected,
-                "player_ids": player_ids,
-                "pose_data": pose_data,
-                "result_video": result_video
-            }
+        # Lưu toàn bộ kết quả vào session_state
+        st.session_state.analysis_result = {
+            "preview": preview,
+            "total": total,
+            "detected": detected,
+            "player_ids": player_ids,
+            "pose_data": pose_data,
+            "result_video": result_video
+        }
 
-            # Nếu đây là video thầy, lưu dữ liệu làm mẫu tham chiếu
-            if is_reference_video:
-                st.session_state.reference_pose_data = pose_data
-                st.session_state.reference_video_name = video.name
+        st.success("Đã xử lý video thành công!")
 
-                st.success("Đã lưu dữ liệu video thầy làm mẫu tham chiếu!")
-            st.success("Đã xử lý video thành công!")
+    except Exception as e:
+        st.error("Phân tích thất bại:")
+        st.code(str(e))
 
-        except Exception as e:
-            st.error("Phân tích thất bại:")
-            st.code(str(e))
+    finally:
+        for file_path in (temp, normalized):
+            if file_path and os.path.exists(file_path):
+                os.remove(file_path)
 
-        finally:
-            for file_path in (temp, normalized):
-                if file_path and os.path.exists(file_path):
-                    os.remove(file_path)
+Hiển thị kết quả đã lưu
 
-    # Hiển thị kết quả đã lưu
-    if st.session_state.analysis_result is not None:
+if st.session_state.analysis_result is not None:
 
-        result = st.session_state.analysis_result
+result = st.session_state.analysis_result
 
-        json_data = json.dumps(
-            result["pose_data"],
-            ensure_ascii=False,
-            indent=2
-        )
+json_data = json.dumps(
+    result["pose_data"],
+    ensure_ascii=False,
+    indent=2
+)
 
-        st.download_button(
-            "📥 Tải dữ liệu khung xương (JSON)",
-            data=json_data,
-            file_name="du_lieu_khung_xuong.json",
-            mime="application/json"
-        )
+st.download_button(
+    "📥 Tải dữ liệu khung xương (JSON)",
+    data=json_data,
+    file_name="du_lieu_khung_xuong.json",
+    mime="application/json"
+)
 
-        # Thông tin tổng quan
-        st.header("📊 Kết quả tổng quan")
+# Thông tin tổng quan
+st.header("📊 Kết quả tổng quan")
 
-        col1, col2 = st.columns(2)
+col1, col2 = st.columns(2)
 
-        with col1:
-            st.metric("Tổng số khung hình", result["total"])
+with col1:
+    st.metric("Tổng số khung hình", result["total"])
 
-        with col2:
+with col2:
+    st.metric(
+        "Khung hình nhận diện được",
+        result["detected"]
+    )
+
+# Hình ảnh phân tích
+if result["preview"] is not None:
+    st.subheader("🖼️ Hình ảnh nhận diện")
+    st.image(
+        result["preview"],
+        caption="Khung hình phân tích cuối cùng"
+    )
+
+# Video kết quả
+st.subheader("🎬 Video sau phân tích")
+st.video(result["result_video"])
+
+st.download_button(
+    "⬇️ Tải video kết quả",
+    data=result["result_video"],
+    file_name="ket_qua.mp4",
+    mime="video/mp4",
+    use_container_width=True
+)
+
+# Khu vực kết quả từng người
+st.divider()
+st.header("👥 Kết quả theo từng người")
+
+player_ids = result["player_ids"]
+
+if player_ids:
+    st.write(
+        f"Tổng số người chơi đã nhận diện: {len(player_ids)}"
+    )
+
+    cols = st.columns(len(player_ids))
+
+    for col, track_id in zip(cols, player_ids):
+        with col:
             st.metric(
-                "Khung hình nhận diện được",
-                result["detected"]
+                f"Người chơi ID {track_id}",
+                "Đã nhận diện"
             )
+else:
+    st.warning("Chưa nhận diện được người chơi nào.")
 
-        # Hình ảnh phân tích
-        if result["preview"] is not None:
-            st.subheader("🖼️ Hình ảnh nhận diện")
-            st.image(
-                result["preview"],
-                caption="Khung hình phân tích cuối cùng"
-            )
+# Khu vực đánh giá kỹ thuật
+st.header("📝 Đánh giá kỹ thuật")
 
-        # Video kết quả
-        st.subheader("🎬 Video sau phân tích")
-        st.video(result["result_video"])
+pose_data = result["pose_data"]
 
-        st.download_button(
-            "⬇️ Tải video kết quả",
-            data=result["result_video"],
-            file_name="ket_qua.mp4",
-            mime="video/mp4",
-            use_container_width=True
-        )
-
-        # Khu vực kết quả từng người
-        st.divider()
-        st.header("👥 Kết quả theo từng người")
-
-        player_ids = result["player_ids"]
-
-        if player_ids:
-            st.write(
-                f"Tổng số người chơi đã nhận diện: {len(player_ids)}"
-            )
-
-            cols = st.columns(len(player_ids))
-
-            for col, track_id in zip(cols, player_ids):
-                with col:
-                    st.metric(
-                        f"Người chơi ID {track_id}",
-                        "Đã nhận diện"
-                    )
-        else:
-            st.warning("Chưa nhận diện được người chơi nào.")
-
-        # Khu vực đánh giá kỹ thuật
-        st.header("📝 Đánh giá kỹ thuật")
-
-        pose_data = result["pose_data"]
-
-        if pose_data:
-            # Gom toàn bộ dữ liệu theo từng người chơi
-            items_by_id = {}
-
+if pose_data:
+    # Gom toàn bộ dữ liệu theo từng người chơi
+    items_by_id = {}
             for item in pose_data:
                 track_id = item["id"]
 
@@ -2384,25 +2381,7 @@ if video:
                     len(valid_ready) / len(player_items) * 100, 1
                 ) if player_items else 0
 
-            # Lưu kết quả tổng hợp video thầy làm mẫu
-            if st.session_state.get("is_reference_video", False):
-                st.session_state.reference_summary = latest_by_id
 
-                st.success(
-                    "Đã lưu đầy đủ kết quả phân tích video thầy làm mẫu!"
-                )
-
-            # Kiểm tra dữ liệu đã lưu
-            st.write("🔍 KIỂM TRA DỮ LIỆU THAM CHIẾU")
-            st.write(
-                "Đã lưu reference_summary:",
-                st.session_state.reference_summary is not None
-            )
-            st.write(
-                "Số người chơi đã lưu:",
-                len(st.session_state.reference_summary)
-                if st.session_state.reference_summary else 0
-            )
 
             for track_id, item in latest_by_id.items():
                 st.subheader(f"Người chơi ID {track_id}")
@@ -3153,100 +3132,26 @@ if video:
                         "hip_phase_summary", {}
                     )
 
-                    # Lấy dữ liệu video thầy làm mẫu tham chiếu
-                    reference_summary = st.session_state.get(
-                        "reference_summary"
-                    )
-
-                    reference_item = None
-                    reference_ready = {}
-
-                    if reference_summary:
-                        reference_item = next(
-                            iter(reference_summary.values()),
-                            None
-                        )
-                    st.text(
-                        "🔍 Các trường dữ liệu tham chiếu: "
-                        + str(list(reference_item.keys()))
-                        if reference_item
-                        else "Không có dữ liệu tham chiếu"
-                    )
-
-                    st.text(
-                        "🔍 Dữ liệu ready_summary: "
-                        + str(
-                            reference_item.get("ready_summary")
-                        )
-                        if reference_item
-                        else "Không có dữ liệu"
-                    )            
-
-                    if reference_item:
-                        reference_ready = reference_item.get(
-                            "ready_summary",
-                            {}
-                        )
-
-                    # Lấy hướng quay của học sinh và video thầy
-                    student_direction = ready.get("goc_quay")
-                    teacher_direction = reference_ready.get(
-                        "goc_quay"
-                    )
-
-                    st.markdown("**🎥 Dữ liệu video mẫu của thầy:**")
-
-                    if reference_item and reference_ready:
-                        st.write(
-                            f"• Hướng quay video thầy: "
-                            f"{teacher_direction or 'Không xác định'}"
-                        )
-                        st.write(
-                            f"• Hướng quay video học sinh: "
-                            f"{student_direction or 'Không xác định'}"
-                        )
-                    else:
-                        st.warning(
-                            "Chưa có dữ liệu tư thế tham chiếu của thầy. "
-                            "Em cần phân tích video thầy trước."
-                        )
-                    # Tổng hợp và kết luận phân tích tiêu chí 1
+                    # Tổng hợp dữ liệu phân tích của học sinh
                     st.markdown("**📋 Kết luận phân tích tiêu chí 1:**")
 
                     goc_quay_summary = ready.get("goc_quay")
 
-                stance_ratio_summary = ready.get(
-                    "do_rong_chan_so_voi_vai"
-                )
-                st.text(
-                    f"Kiểm tra số đo chân học sinh: {stance_ratio_summary}"
-                )
-                # Lấy số đo độ rộng chân của video thầy
-                teacher_stance_ratio = reference_ready.get(
-                    "do_rong_chan_so_voi_vai"
-                )
+                    stance_ratio_summary = ready.get(
+                        "do_rong_chan_so_voi_vai"
+                    )
 
-                # Kiểm tra khả năng đối chiếu theo hướng quay
-                if (
-                    student_direction is not None
-                    and teacher_direction is not None
-                    and student_direction == teacher_direction
-                ):
-                    stance_quality_summary = "Có thể đối chiếu"
-                else:
-                    stance_quality_summary = "Không thể đối chiếu"
-                knee_angle_summary = ready.get(
-                    "goc_goi_trung_binh"
-                )
+                    knee_angle_summary = ready.get(
+                        "goc_goi_trung_binh"
+                    )
 
-                torso_lean_summary = ready.get(
-                    "do_nghieng_than_trong_hinh"
-                )
+                    torso_lean_summary = ready.get(
+                        "do_nghieng_than_trong_hinh"
+                    )
 
-                hip_position_summary = ready.get(
-                    "vi_tri_hong_tuong_doi"
-                )
-
+                    hip_position_summary = ready.get(
+                        "vi_tri_hong_tuong_doi"
+                    )
                 # Hiển thị các thông số đã đo
                 if stance_ratio_summary is not None:
                     if isinstance(teacher_stance_ratio, (int, float)):
@@ -3311,63 +3216,37 @@ if video:
                     # 1. Độ rộng chân
                     st.markdown("**1. Hai chân rộng bằng hoặc hơn vai**")
 
-                    if (
-                        stance_ratio_summary is None
-                        or not isinstance(
-                            teacher_stance_ratio, (int, float)
-                        )
-                    ):
-                        st.warning(
-                            "CHƯA ĐỦ DỮ LIỆU: Không có đủ số đo "
-                            "độ rộng chân của học sinh và video thầy."
-                        )
-
-                    elif stance_quality_summary == "Có thể đối chiếu":
-                        difference = round(
-                            stance_ratio_summary - teacher_stance_ratio,
-                            3
-                        )
-
+                    if isinstance(stance_ratio_summary, (int, float)):
                         st.write(
-                            f"• Video thầy: {teacher_stance_ratio}"
-                        )
-                        st.write(
-                            f"• Video học sinh: {stance_ratio_summary}"
-                        )
-                        st.write(
-                            f"• Chênh lệch so với video thầy: "
-                            f"{difference}"
+                            f"• Tỉ lệ độ rộng chân so với vai: "
+                            f"{stance_ratio_summary}"
                         )
 
-                        st.info(
-                            "Hai video có cùng hướng quay. "
-                            "Số đo học sinh thấp hơn số đo video thầy."
-                            if difference < 0
-                            else
-                            "Hai video có cùng hướng quay. "
-                            "Số đo học sinh bằng hoặc cao hơn số đo video thầy."
-                            if difference >= 0
-                            else ""
-                        )
-
-                        st.caption(
-                            "Đây là đối chiếu số đo hình chiếu 2D, "
-                            "không phải kết luận đạt hoặc chưa đạt. "
-                            "Cần xem xét thêm tư thế thực tế trong video."
-                        )
+                        if 1.0 <= stance_ratio_summary <= 1.3:
+                            st.success(
+                                "ĐẠT: Độ rộng chân nằm trong khoảng "
+                                "1,0–1,3 lần chiều rộng vai theo tiêu chí."
+                            )
+                            danh_gia_tieu_chi_1.append("ĐẠT")
+                        else:
+                            st.warning(
+                                "CHƯA ĐẠT: Độ rộng chân chưa nằm trong "
+                                "khoảng 1,0–1,3 lần chiều rộng vai."
+                            )
+                            danh_gia_tieu_chi_1.append("CHƯA ĐẠT")
 
                     else:
                         st.warning(
-                            "CHƯA ĐỦ CƠ SỞ ĐỐI CHIẾU: "
-                            "Hai video khác hướng quay hoặc chưa xác định "
-                            "được hướng quay."
+                            "CHƯA ĐỦ DỮ LIỆU: Không đo được độ rộng chân."
                         )
-
-                    danh_gia_tieu_chi_1.append(
-                        "CHƯA ĐỦ DỮ LIỆU"
-                    )
+                        danh_gia_tieu_chi_1.append(
+                            "CHƯA ĐỦ DỮ LIỆU"
+                        )
                     # 2. Khụy gối
                     st.markdown("**2. Hai gối khụy xuống hợp lý**")
+
+                    left_knee_angle = ready.get("goc_goi_trai")
+                    right_knee_angle = ready.get("goc_goi_phai")
 
                     knee_intervals = item.get(
                         "knee_phase_intervals", []
@@ -3388,77 +3267,57 @@ if video:
                         if x.get("giai_doan") == "Đang duỗi gối"
                     )
 
-                    knee_series = item.get(
-                        "knee_angle_series", []
-                    )
-
-                    valid_knee_angles = [
-                        x.get("goc_goi_trung_binh")
-                        for x in knee_series
-                        if isinstance(
-                            x.get("goc_goi_trung_binh"),
-                            (int, float)
-                        )
-                    ]
-                    if valid_knee_angles:
-                        minimum_knee_angle = round(
-                            min(valid_knee_angles), 2
-                        )
-
-                        maximum_knee_angle = round(
-                            max(valid_knee_angles), 2
-                        )
-
-                        knee_angle_range = round(
-                            maximum_knee_angle - minimum_knee_angle, 2
-                        )
-
-                        st.write(
-                            f"• Góc gối nhỏ nhất: "
-                            f"{minimum_knee_angle}°"
-                        )
-
-                        st.write(
-                            f"• Góc gối lớn nhất: "
-                            f"{maximum_knee_angle}°"
-                        )
-
-                        st.write(
-                            f"• Khoảng biến thiên góc gối: "
-                            f"{knee_angle_range}°"
-                        )
-
-                    else:
-                        st.warning(
-                            "Chưa có chuỗi dữ liệu góc gối "
-                            "để xác định giá trị nhỏ nhất và lớn nhất."
-                        )
-
                     if (
-                        knee_angle_summary is not None
-                        and bending_count > 0
-                        and holding_count > 0
+                        isinstance(left_knee_angle, (int, float))
+                        and isinstance(right_knee_angle, (int, float))
                     ):
-                        st.info(
-                            "ĐÃ GHI NHẬN: Có "
-                            f"{bending_count} giai đoạn khụy gối, "
-                            f"{holding_count} giai đoạn giữ thấp và "
-                            f"{extending_count} giai đoạn duỗi gối. "
-                            f"Góc gối trung bình: {knee_angle_summary}°. "
-                            "Các số đo hỗ trợ theo dõi diễn biến chuyển động. "
-                            "Cần quan sát trực tiếp để xác nhận "
-                            "mức độ khụy gối có hợp lý hay không."
+                        st.write(
+                            f"• Góc gối trái: {left_knee_angle}°"
                         )
+                        st.write(
+                            f"• Góc gối phải: {right_knee_angle}°"
+                        )
+
+                        left_pass = 120 <= left_knee_angle <= 150
+                        right_pass = 120 <= right_knee_angle <= 150
+
+                        if left_pass and right_pass:
+                            st.success(
+                                "ĐẠT: Cả hai góc gối đều nằm trong "
+                                "khoảng 120°–150° theo tiêu chí."
+                            )
+                            danh_gia_tieu_chi_1.append("ĐẠT")
+                        else:
+                            st.warning(
+                                "CHƯA ĐẠT: Có ít nhất một góc gối "
+                                "nằm ngoài khoảng 120°–150°."
+                            )
+                            danh_gia_tieu_chi_1.append("CHƯA ĐẠT")
+
+                        st.caption(
+                            "Số đo góc gối được tính trên hình chiếu 2D; "
+                            "cần xem xét góc quay camera khi đánh giá."
+                        )
+
                     else:
                         st.warning(
-                            "CHƯA ĐỦ DỮ LIỆU: Chưa ghi nhận đầy đủ "
-                            "diễn biến khụy và giữ tư thế thấp."
+                            "CHƯA ĐỦ DỮ LIỆU: Không đo được đầy đủ "
+                            "góc gối trái và phải."
+                        )
+                        danh_gia_tieu_chi_1.append(
+                            "CHƯA ĐỦ DỮ LIỆU"
                         )
 
-                    danh_gia_tieu_chi_1.append(
-                        "CHƯA ĐỦ DỮ LIỆU"
-                    )
-
+                    with st.expander("Xem chi tiết quá trình khụy gối"):
+                        st.write(
+                            f"• Số giai đoạn khụy gối: {bending_count}"
+                        )
+                        st.write(
+                            f"• Số giai đoạn giữ thấp: {holding_count}"
+                        )
+                        st.write(
+                            f"• Số giai đoạn duỗi gối: {extending_count}"
+                        )
                     # 3. Hạ thấp trọng tâm
                     st.markdown("**3. Hạ thấp trọng tâm cơ thể**")
 
