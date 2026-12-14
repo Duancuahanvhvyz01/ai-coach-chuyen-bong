@@ -1365,7 +1365,7 @@ Phân tích chuyển động, nhận diện người chơi và hỗ trợ
 
 st.divider()
 
-Lựa chọn chế độ phân tích
+# Lựa chọn chế độ phân tích
 
 st.header("⚙️ Thiết lập phân tích")
 
